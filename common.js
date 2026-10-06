@@ -179,12 +179,6 @@ function buildFooter(socials) {
       </div>
       <div class="foot-cols">
         <div>
-          <h3 class="foot-h">Quick links</h3>
-          <a href="pricing.html">Pricing & Plans</a>
-          <a href="order.html">Start Order</a>
-          <a href="track.html">Track Order</a>
-        </div>
-        <div>
           <h3 class="foot-h">Reach us</h3>
           <a href="${waLink()}" target="_blank" rel="noopener">WhatsApp</a>
           <a href="mailto:${CONFIG.EMAIL}">${CONFIG.EMAIL}</a>
