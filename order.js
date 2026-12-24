@@ -11,9 +11,66 @@ boot({ waMessage: 'Hi! I need help with the order form.' });
 /* ============================================================
    STATE
    ============================================================ */
+const RESUME_PLANS = [
+  {
+    id: null,
+    slug: 'resume-basic',
+    name: 'Basic Resume',
+    price: 49,
+    pages: '1',
+    delivery_label: '24 hrs',
+    is_popular: false,
+    features: [
+      '1-page ATS-friendly resume',
+      'Clean single-column professional layout',
+      'Print-ready PDF file',
+      '1 free revision',
+      'Delivery in 24 hours',
+    ],
+  },
+  {
+    id: null,
+    slug: 'resume-recommended',
+    name: 'Recommended Resume',
+    price: 99,
+    pages: '1–2',
+    delivery_label: '24 hrs',
+    is_popular: true,
+    badge: 'Recommended',
+    features: [
+      'Everything in Basic',
+      '100% ATS keyword optimization',
+      'Impact-focused role phrasing & metrics',
+      'Tailored format for Fresher or Experienced',
+      'Editable Word (.docx) + Print-ready PDF',
+      '3 free revisions',
+    ],
+  },
+  {
+    id: null,
+    slug: 'resume-advance',
+    name: 'Advance Resume',
+    price: 149,
+    pages: '1–2',
+    delivery_label: '12–24 hrs',
+    is_popular: false,
+    features: [
+      'Everything in Recommended',
+      'Full content rewrite & achievement polish',
+      'Matching ATS Cover Letter included',
+      'LinkedIn headline & About optimization',
+      'Priority express delivery (12–24 hrs)',
+      'Unlimited revisions for 7 days',
+    ],
+  },
+];
+
 let plans = [];
 let addons = [];
+let serviceType = 'website'; // 'website' (default) | 'resume'
 let chosenPlanSlug = null;
+let lastWebsiteSlug = null;
+let lastResumeSlug = 'resume-recommended';
 const chosenAddons = new Set();
 let resumeFile = null;
 let avatarBlob = null;      // compressed
@@ -23,6 +80,32 @@ const TOTAL_STEPS = 3;
 
 const AUTOSAVE_KEY = 'pf-order-draft';
 
+function activePlans() {
+  return serviceType === 'resume' ? RESUME_PLANS : plans;
+}
+
+function moveServiceSlider() {
+  const slider = $('#serviceSlider');
+  const active = $('#serviceSwitch .svc-tab.is-on');
+  if (!slider || !active) return;
+  slider.style.width = `${active.offsetWidth}px`;
+  slider.style.transform = `translateX(${active.offsetLeft - 4}px)`;
+}
+window.addEventListener('resize', moveServiceSlider, { passive: true });
+document.fonts?.ready?.then(moveServiceSlider);
+
+function applyServiceUI() {
+  const isResume = serviceType === 'resume';
+  $$('#serviceSwitch .svc-tab').forEach(btn => {
+    const on = btn.dataset.svc === serviceType;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const addonsSec = $('#addonsSection');
+  if (addonsSec) addonsSec.style.display = isResume ? 'none' : '';
+  requestAnimationFrame(moveServiceSlider);
+}
+
 /* ============================================================
    BOOT: load plans + addons, restore draft
    ============================================================ */
@@ -31,34 +114,74 @@ const AUTOSAVE_KEY = 'pf-order-draft';
   addons = await getAddons();
 
   const params = new URLSearchParams(location.search);
-  chosenPlanSlug = params.get('plan') || plans.find(p => p.is_popular)?.slug || plans[0]?.slug;
+  const urlPlan = params.get('plan');
+  const urlSvc = (params.get('service') || '').toLowerCase();
+
+  lastWebsiteSlug = plans.find(p => p.is_popular)?.slug || plans[0]?.slug;
+  if (urlSvc === 'resume' || (urlPlan && urlPlan.startsWith('resume-'))) {
+    serviceType = 'resume';
+    if (urlPlan && RESUME_PLANS.some(r => r.slug === urlPlan)) lastResumeSlug = urlPlan;
+    chosenPlanSlug = lastResumeSlug;
+  } else {
+    serviceType = 'website';
+    if (urlPlan && plans.some(p => p.slug === urlPlan)) lastWebsiteSlug = urlPlan;
+    chosenPlanSlug = lastWebsiteSlug;
+  }
   (params.get('addons') || '').split(',').filter(Boolean).forEach(id => chosenAddons.add(id));
 
   restoreDraft();
+  applyServiceUI();
   renderPlans();
   renderAddons();
   updateSplit();
   goToStep(1, true);
 })();
 
+$$('#serviceSwitch .svc-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const next = btn.dataset.svc;
+    if (next === serviceType) return;
+    if (serviceType === 'resume') lastResumeSlug = chosenPlanSlug || lastResumeSlug;
+    else lastWebsiteSlug = chosenPlanSlug || lastWebsiteSlug;
+
+    serviceType = next;
+    chosenPlanSlug = serviceType === 'resume'
+      ? (lastResumeSlug || 'resume-recommended')
+      : (lastWebsiteSlug || plans.find(p => p.is_popular)?.slug || plans[0]?.slug);
+
+    applyServiceUI();
+    renderPlans();
+    updateSplit();
+    saveDraft();
+  });
+});
+
 /* ============================================================
    STEP 1 - PLAN + ADDONS
    ============================================================ */
 function renderPlans() {
   const box = $('#planList');
-  if (!plans.length) {
+  const list = activePlans();
+  if (!list.length) {
     box.innerHTML = `<p style="color:var(--muted)">Plans unavailable. Please refresh the page.</p>`;
     return;
   }
-  box.innerHTML = plans.map(p => {
+  if (!list.some(p => p.slug === chosenPlanSlug)) {
+    chosenPlanSlug = list.find(p => p.is_popular)?.slug || list[0]?.slug;
+  }
+  box.innerHTML = list.map(p => {
     const on = p.slug === chosenPlanSlug;
+    const pageTxt = p.pages ? `${esc(p.pages)} ${String(p.pages) === '1' ? 'page' : 'pages'}` : '';
+    const timeTxt = p.delivery_label ? esc(p.delivery_label) : (p.delivery_days ? `${esc(p.delivery_days)} days` : '');
+    const meta = [pageTxt, timeTxt].filter(Boolean).join(' · ');
+    const badgeHtml = p.badge ? `<span class="plan-badge">${esc(p.badge)}</span>` : '';
     return `<label class="plan-pick${on ? ' is-chosen' : ''}">
       <input type="radio" name="planPick" value="${esc(p.slug)}" ${on ? 'checked' : ''}>
       <div style="width:100%">
-        <div style="display:flex; justify-content:space-between; align-items:center">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
           <div>
-            <div class="pname">${esc(p.name)}</div>
-            <div class="pmeta">${p.pages ? esc(p.pages) + ' pages · ' : ''}${p.delivery_days ? esc(p.delivery_days) + ' days' : ''}</div>
+            <div class="pname">${esc(p.name)}${badgeHtml}</div>
+            <div class="pmeta">${meta}</div>
           </div>
           <div class="pprice">${money(p.price)}</div>
         </div>
@@ -76,6 +199,8 @@ function renderPlans() {
 
   $$('input[name="planPick"]').forEach(r => r.addEventListener('change', () => {
     chosenPlanSlug = r.value;
+    if (serviceType === 'resume') lastResumeSlug = r.value;
+    else lastWebsiteSlug = r.value;
     $$('.plan-pick').forEach(el => {
       el.classList.remove('is-chosen');
       el.querySelector('.pfeatures').style.display = 'none';
@@ -108,10 +233,11 @@ function renderAddons() {
     }));
 }
 
-function currentPlan() { return plans.find(p => p.slug === chosenPlanSlug); }
+function currentPlan() { return activePlans().find(p => p.slug === chosenPlanSlug); }
 function currentTotal() {
   const p = currentPlan();
   if (!p) return 0;
+  if (serviceType === 'resume') return Number(p.price || 0);
   const addonTotal = addons.filter(a => chosenAddons.has(a.id)).reduce((s, a) => s + (a.price || 0), 0);
   return (p.price || 0) + addonTotal;
 }
@@ -306,13 +432,15 @@ function renderReview() {
   const total = currentTotal();
   const split = halfSplit(total);
 
-  const addonNames = addons.filter(a => chosenAddons.has(a.id)).map(a => a.name).join(', ') || '-';
+  const addonNames = serviceType === 'resume'
+    ? ''
+    : (addons.filter(a => chosenAddons.has(a.id)).map(a => a.name).join(', ') || '-');
 
   $('#reviewBox').innerHTML = `
     <div class="rev-block">
-      <h3>Plan <button type="button" data-goto="1">Edit</button></h3>
+      <h3>${serviceType === 'resume' ? 'Resume Plan' : 'Plan'} <button type="button" data-goto="1">Edit</button></h3>
       <div class="rev-line"><b>Plan:</b> ${esc(p?.name || '-')} - ${money(p?.price || 0)}</div>
-      <div class="rev-line"><b>Add-ons:</b> ${esc(addonNames)}</div>
+      ${serviceType === 'resume' ? '' : `<div class="rev-line"><b>Add-ons:</b> ${esc(addonNames)}</div>`}
       <div class="rev-line"><b>Total:</b> ${money(total)} (${money(split.first)} after demo, ${money(split.second)} at hosting)</div>
     </div>
     <div class="rev-block">
@@ -336,7 +464,7 @@ function saveDraft() {
     const form = $('#orderForm');
     const data = Object.fromEntries(new FormData(form).entries());
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
-      data, plan: chosenPlanSlug, addons: [...chosenAddons],
+      data, serviceType, plan: chosenPlanSlug, addons: [...chosenAddons],
     }));
   } catch {}
 }
@@ -347,8 +475,19 @@ function restoreDraft() {
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
     if (!raw) return;
-    const { data, plan, addons: ad } = JSON.parse(raw);
-    if (plan) chosenPlanSlug = plan;
+    const { data, serviceType: savedSvc, plan, addons: ad } = JSON.parse(raw);
+    const params = new URLSearchParams(location.search);
+    if (!params.get('service') && !params.get('plan')) {
+      if (savedSvc === 'resume' || (plan && String(plan).startsWith('resume-'))) {
+        serviceType = 'resume';
+        if (RESUME_PLANS.some(r => r.slug === plan)) lastResumeSlug = plan;
+        chosenPlanSlug = lastResumeSlug;
+      } else if (plan && plans.some(p => p.slug === plan)) {
+        serviceType = 'website';
+        lastWebsiteSlug = plan;
+        chosenPlanSlug = plan;
+      }
+    }
     (ad || []).forEach(id => chosenAddons.add(id));
     Object.entries(data || {}).forEach(([k, v]) => {
       const el = $(`#orderForm [name="${k}"]`);
@@ -422,7 +561,7 @@ form.addEventListener('submit', async (e) => {
 
     plan_id: plan?.id || null,
     plan_snapshot: plan || null,
-    addons: addons.filter(a => chosenAddons.has(a.id)),
+    addons: serviceType === 'resume' ? [] : addons.filter(a => chosenAddons.has(a.id)),
     total_amount: total,
     advance_amount: split.first,
     final_amount: split.second,

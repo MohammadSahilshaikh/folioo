@@ -779,7 +779,7 @@ p{margin:0 0 1rem;font-weight:400}
 </style>
   <link rel="stylesheet" href="assets/navbar.css?v=7">
   <link rel="stylesheet" href="assets/motion.css?v=16">
-  <link rel="stylesheet" href="assets/order3d.css?v=2">
+  <link rel="stylesheet" href="assets/order3d.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -806,10 +806,19 @@ p{margin:0 0 1rem;font-weight:400}
         <div class="step is-on card" data-step="1">
           <h2>Choose a plan</h2>
           <p class="lede" style="margin-top:6px">You can change this later.</p>
-          <div id="planList" style="margin-top:18px"></div>
 
-          <div class="subhead">Add-ons (optional)</div>
-          <div id="addonList"></div>
+          <div class="service-switch" id="serviceSwitch" role="tablist" aria-label="Choose service">
+            <span class="service-slider" id="serviceSlider" aria-hidden="true"></span>
+            <button type="button" class="svc-tab is-on" data-svc="website" role="tab" aria-selected="true">Website</button>
+            <button type="button" class="svc-tab" data-svc="resume" role="tab" aria-selected="false">Resume</button>
+          </div>
+
+          <div id="planList" style="margin-top:16px"></div>
+
+          <div id="addonsSection">
+            <div class="subhead">Add-ons (optional)</div>
+            <div id="addonList"></div>
+          </div>
 
           <div class="split-box" id="splitBox"></div>
         </div>
@@ -947,6 +956,6 @@ p{margin:0 0 1rem;font-weight:400}
     </div>
   </section>
 </main>
-<script type="module" src="./order.js?v=11"></script>
+<script type="module" src="./order.js?v=12"></script>
 </body>
 </html>
