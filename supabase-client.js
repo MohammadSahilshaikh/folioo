@@ -168,12 +168,22 @@ export async function insertReview(payload) {
   return await safe(sb.from('reviews').insert(payload).select().single(), null);
 }
 
+/* ---------- Filter sanitizer (prevents PostgREST .or() filter injection) ---------- */
+function safeFilterVal(v = '') {
+  return String(v).replace(/[,()*]/g, '').trim();
+}
+
 /* ---------- Simple duplicate-guard: same email/whatsapp in last 24h ---------- */
 export async function hasRecentLead(email, whatsapp) {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const safeEmail = safeFilterVal(email);
+  const safeWa = safeFilterVal(whatsapp);
+  const clauses = [];
+  if (safeEmail) clauses.push(`email.eq.${safeEmail}`);
+  if (safeWa) clauses.push(`whatsapp.eq.${safeWa}`);
+  if (!clauses.length) return false;
   const rows = await safe(
-    sb.from('leads').select('id').gte('created_at', since)
-      .or(`email.eq.${email},whatsapp.eq.${whatsapp}`), []
+    sb.from('leads').select('id').gte('created_at', since).or(clauses.join(',')), []
   );
   return rows.length > 0;
 }
@@ -249,8 +259,8 @@ export async function adminListLeads({ search = '', status = 'all', offset = 0, 
     let q = sb.from('leads').select('*', { count: 'exact' }).order('created_at', { ascending: false });
     if (status !== 'all') q = q.eq('status', status);
     if (search.trim()) {
-      const s = search.trim();
-      q = q.or(`full_name.ilike.%${s}%,email.ilike.%${s}%,whatsapp.ilike.%${s}%,tracking_id.ilike.%${s}%`);
+      const s = safeFilterVal(search);
+      if (s) q = q.or(`full_name.ilike.%${s}%,email.ilike.%${s}%,whatsapp.ilike.%${s}%,tracking_id.ilike.%${s}%`);
     }
     q = q.range(offset, offset + limit - 1);
     const { data, error, count } = await q;
@@ -371,6 +381,7 @@ export async function adminGetAllContent(pageKey) {
   return await safe(sb.from('site_content').select('*').eq('page_key', pageKey), []);
 }
 export async function adminSetContent(pageKey, sectionKey, content) {
+  localStorage.removeItem('pf:content:' + pageKey);
   return await safe(
     sb.from('site_content')
       .upsert({ page_key: pageKey, section_key: sectionKey, content }, { onConflict: 'page_key,section_key' })
@@ -381,6 +392,7 @@ export async function adminGetAllSettings() {
   return await safe(sb.from('settings').select('*'), []);
 }
 export async function adminSetSetting(key, value) {
+  localStorage.removeItem('pf:settings');
   return await safe(
     sb.from('settings').upsert({ key, value }, { onConflict: 'key' }).select().single(), null
   );
@@ -395,6 +407,50 @@ export async function adminRecentActivity(limit = 20) {
   return await safe(
     sb.from('activity_logs').select('*, profiles(full_name,email)').order('created_at', { ascending: false }).limit(limit), []
   );
+}
+
+/* ---------- Public Direct UPI UTR submission (safe RPC, always starts pending) ---------- */
+export async function submitUpiUtr(trackingId, email, stage, utr) {
+  try {
+    const { data, error } = await sb.rpc('submit_upi_utr', {
+      p_tracking_id: String(trackingId || '').trim().toUpperCase(),
+      p_email: String(email || '').trim(),
+      p_stage: stage,
+      p_utr: String(utr || '').replace(/\s+/g, ''),
+    });
+    if (error) return { ok: false, error: error.message };
+    return data || { ok: false, error: 'Submission failed' };
+  } catch (e) {
+    return { ok: false, error: e.message || 'Network error' };
+  }
+}
+
+/* ---------- Payments ledger (admin only via RLS is_admin()) ---------- */
+export async function adminListPayments({ search = '', status = 'all' } = {}) {
+  let q = sb.from('payments').select('*').order('created_at', { ascending: false }).limit(200);
+  if (status !== 'all') q = q.eq('status', status);
+  if (search.trim()) {
+    const s = safeFilterVal(search);
+    if (s) q = q.or(`tracking_id.ilike.%${s}%,email.ilike.%${s}%,razorpay_payment_id.ilike.%${s}%`);
+  }
+  return await safe(q, []);
+}
+
+export async function adminSetPaymentStatus(payment, newStatus) {
+  const nowIso = new Date().toISOString();
+  const patch = { status: newStatus, verified_by: 'admin' };
+  if (newStatus === 'verified') patch.verified_at = nowIso;
+  const updated = await safe(
+    sb.from('payments').update(patch).eq('id', payment.id).select().single(), null
+  );
+  if (!updated) return null;
+  if (newStatus === 'verified' && payment.lead_id) {
+    const leadPatch = payment.stage === 'final'
+      ? { final_paid: true, final_paid_at: nowIso, status: 'final_paid' }
+      : { advance_paid: true, advance_paid_at: nowIso, status: 'advance_paid' };
+    await adminUpdateLead(payment.lead_id, leadPatch);
+  }
+  return updated;
 }
 
 /* ---------- Tracking ID ---------- */

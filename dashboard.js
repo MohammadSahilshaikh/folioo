@@ -1,5 +1,5 @@
 // dashboard.js — stats + recent leads + recent messages.
-import { guard, esc, fmtDate } from './shell.js';
+import { guard, esc, fmtDate } from './shell.js?v=5';
 import { money } from './config.js';
 import { adminDashboardStats, adminRecentLeads, adminRecentMessages } from './supabase-client.js';
 
@@ -48,13 +48,18 @@ const STATUS_LABEL = {
 
   const body = document.getElementById('recentLeadsBody');
   body.innerHTML = leads.length ? leads.map(l => `
-    <tr class="clickable" onclick="location.href='leads.html?id=${l.id}'">
+    <tr class="clickable" data-lead-id="${esc(l.id)}">
       <td>${esc(l.full_name)}</td>
       <td>${esc(l.plan_snapshot?.name || '—')}</td>
-      <td><span class="badge badge-${l.status}">${esc(STATUS_LABEL[l.status] || l.status)}</span></td>
+      <td><span class="badge badge-${esc(l.status)}">${esc(STATUS_LABEL[l.status] || l.status)}</span></td>
       <td>${money(l.total_amount)}</td>
       <td>${fmtDate(l.created_at)}</td>
     </tr>`).join('') : `<tr><td colspan="5" class="adm-empty">No leads yet</td></tr>`;
+  body.querySelectorAll('tr[data-lead-id]').forEach(tr => {
+    tr.addEventListener('click', () => {
+      location.href = 'leads.html?id=' + encodeURIComponent(tr.dataset.leadId);
+    });
+  });
 
   const msgBox = document.getElementById('recentMessages');
   msgBox.innerHTML = messages.length ? messages.map(m => `

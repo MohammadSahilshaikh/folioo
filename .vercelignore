@@ -1,0 +1,14 @@
+# Exclude dev, database, scripts & documentation files from Vercel production uploads
+schema.sql
+fixer.py
+run.bat
+package.json
+package-lock.json
+node_modules
+supabase
+README.md
+LAUNCH_CHECKLIST.md
+.git
+.gitignore
+.htaccess
+_redirects

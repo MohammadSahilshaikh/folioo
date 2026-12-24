@@ -1,0 +1,18 @@
+# Security headers & block sensitive/dev files on Apache / cPanel hosting
+Options -Indexes
+
+<FilesMatch "^(schema\.sql|fixer\.py|run\.bat|package\.json|package-lock\.json|README\.md|LAUNCH_CHECKLIST\.md|\.gitignore|\.vercelignore|_redirects)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(\.git|supabase|node_modules)(/|$) - [F,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>

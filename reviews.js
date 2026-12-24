@@ -1,5 +1,5 @@
 // reviews.js - Public reviews page
-import { boot, $, esc } from './common.js';
+import { boot, $, esc } from './common.js?v=12';
 import { getReviews, sb } from './supabase-client.js';
 import { skeleton, initReveal } from './lazy.js';
 

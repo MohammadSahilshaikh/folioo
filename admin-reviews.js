@@ -1,5 +1,5 @@
 // admin-reviews.js — approve / feature / delete reviews.
-import { guard, $, $$, esc, toast, fmtDate, confirmModal } from './shell.js';
+import { guard, $, $$, esc, toast, fmtDate, confirmModal } from './shell.js?v=5';
 import { adminListReviews, adminSetReviewStatus, adminSetReviewFeatured, adminDeleteReview } from './supabase-client.js';
 
 const profile = await guard('Reviews');

@@ -1,6 +1,6 @@
 // settings.js — business info, site behaviour (canvas/reduced-motion/maintenance),
 // password change, activity log, JSON backup.
-import { guard, $, esc, toast, fmtDateTime } from './shell.js';
+import { guard, $, esc, toast, fmtDateTime } from './shell.js?v=5';
 import {
   sb, adminGetAllSettings, adminSetSetting, adminRecentActivity,
   adminListPlans, adminListProjects, adminGetAllContent,

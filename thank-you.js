@@ -1,5 +1,5 @@
 // thank-you.js - show tracking ID, copy, WhatsApp link. Minimal chrome (no full nav needed).
-import { boot, $, copy } from './common.js';
+import { boot, $, copy } from './common.js?v=12';
 import { waLink } from './config.js';
 
 boot({ chrome: false }); // is page pe simple rakha, full nav nahi chahiye

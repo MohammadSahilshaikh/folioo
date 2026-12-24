@@ -17,7 +17,7 @@ create table if not exists public.profiles (
   id          uuid primary key references auth.users on delete cascade,
   email       text,
   full_name   text,
-  role        text not null default 'admin',
+  role        text not null default 'user' check (role in ('user', 'admin')),
   created_at  timestamptz default now()
 );
 
@@ -25,8 +25,8 @@ create table if not exists public.profiles (
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, email, full_name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''))
+  insert into public.profiles (id, email, full_name, role)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''), 'user')
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -140,6 +140,32 @@ create index if not exists leads_status_idx   on public.leads (status);
 create index if not exists leads_tracking_idx on public.leads (tracking_id);
 
 -- ============================================================================
+-- 3.5. PAYMENTS (Razorpay server-verified payment ledger — anti-fake/anti-replay)
+--      ONLY server-side Edge Function (service_role) or admin (is_admin()) can write.
+--      Public/anon users CANNOT read, insert, or fake payment status.
+-- ============================================================================
+create table if not exists public.payments (
+  id                  uuid primary key default gen_random_uuid(),
+  lead_id             uuid references public.leads(id) on delete set null,
+  tracking_id         text not null,
+  email               text not null,
+  stage               text not null check (stage in ('advance', 'final')),
+  amount_paise        integer not null check (amount_paise > 0),
+  amount_rupees       numeric(10, 2) not null,
+  currency            text not null default 'INR',
+  razorpay_payment_id text unique not null,
+  razorpay_order_id   text,
+  method              text,
+  status              text not null default 'pending' check (status in ('pending', 'verified', 'rejected')),
+  verified_by         text default 'pending', -- 'razorpay_api' | 'admin' | 'pending'
+  verified_at         timestamptz,
+  created_at          timestamptz default now()
+);
+
+create index if not exists payments_tracking_idx on public.payments (tracking_id);
+create index if not exists payments_created_idx  on public.payments (created_at desc);
+
+-- ============================================================================
 -- 4. PROJECTS (public portfolio showcase)
 -- ============================================================================
 create table if not exists public.projects (
@@ -213,15 +239,15 @@ create table if not exists public.subscribers (
 -- ============================================================================
 create or replace function public.check_rate_limit()
 returns trigger
-language plpgsql security definer as $$
+language plpgsql security definer set search_path = public as $$
 declare
   recent_count int;
   check_email text;
 begin
   if TG_TABLE_NAME = 'leads' or TG_TABLE_NAME = 'messages' or TG_TABLE_NAME = 'reviews' then
-    check_email := NEW.email;
-    if check_email is not null and check_email <> '' then
-      execute format('select count(*) from public.%I where email = $1 and created_at > now() - interval ''24 hours''', TG_TABLE_NAME)
+    check_email := lower(trim(coalesce(NEW.email, '')));
+    if check_email <> '' then
+      execute format('select count(*) from public.%I where lower(email) = $1 and created_at > now() - interval ''24 hours''', TG_TABLE_NAME)
       into recent_count
       using check_email;
       
@@ -313,6 +339,90 @@ $$;
 grant execute on function public.get_lead_status(text, text) to anon, authenticated;
 
 -- ============================================================================
+-- 7.6 SAFE PUBLIC UTR SUBMISSION RPC (track.html — Direct PhonePe UPI)
+--     Public NEVER marks payment verified! Only inserts a 'pending' row
+--     after checking exact 12-digit UTR, valid order+email, and anti-replay.
+--     Admin verifies in PhonePe app and clicks "Verify & Mark Paid".
+-- ============================================================================
+create or replace function public.submit_upi_utr(
+  p_tracking_id text,
+  p_email       text,
+  p_stage       text,
+  p_utr         text
+)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_lead         public.leads%rowtype;
+  v_utr          text := regexp_replace(coalesce(p_utr, ''), '\s+', '', 'g');
+  v_stage        text := lower(trim(coalesce(p_stage, '')));
+  v_total_paise  integer;
+  v_first_paise  integer;
+  v_second_paise integer;
+  v_amt_paise    integer;
+begin
+  if v_stage not in ('advance', 'final') then
+    return jsonb_build_object('ok', false, 'error', 'Invalid payment stage.');
+  end if;
+
+  if v_utr !~ '^[0-9]{12}$' then
+    return jsonb_build_object('ok', false, 'error', 'Please enter a valid 12-digit UTR / Transaction ID.');
+  end if;
+
+  select * into v_lead
+  from public.leads
+  where tracking_id = upper(trim(p_tracking_id))
+    and lower(email) = lower(trim(p_email))
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Order not found for this Tracking ID and email.');
+  end if;
+
+  if v_stage = 'advance' and coalesce(v_lead.advance_paid, false) then
+    return jsonb_build_object('ok', false, 'error', 'Advance payment is already verified.');
+  end if;
+  if v_stage = 'final' and not coalesce(v_lead.advance_paid, false) then
+    return jsonb_build_object('ok', false, 'error', 'Advance payment must be verified first.');
+  end if;
+  if v_stage = 'final' and coalesce(v_lead.final_paid, false) then
+    return jsonb_build_object('ok', false, 'error', 'Final payment is already verified.');
+  end if;
+
+  if exists (select 1 from public.payments where razorpay_payment_id = v_utr) then
+    return jsonb_build_object('ok', false, 'error', 'This UTR has already been submitted.');
+  end if;
+
+  v_total_paise  := round((coalesce(v_lead.advance_amount, 0) + coalesce(v_lead.final_amount, 0)) * 100);
+  v_first_paise  := floor(v_total_paise / 2.0);
+  v_second_paise := v_total_paise - v_first_paise;
+  v_amt_paise    := case when v_stage = 'advance' then v_first_paise else v_second_paise end;
+
+  if v_amt_paise <= 0 then
+    return jsonb_build_object('ok', false, 'error', 'Invalid order amount.');
+  end if;
+
+  insert into public.payments (
+    lead_id, tracking_id, email, stage, amount_paise, amount_rupees,
+    currency, razorpay_payment_id, method, status, verified_by
+  ) values (
+    v_lead.id, v_lead.tracking_id, lower(trim(p_email)), v_stage,
+    v_amt_paise, v_amt_paise / 100.0, 'INR', v_utr, 'upi', 'pending', 'pending'
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'utr', v_utr,
+    'stage', v_stage,
+    'amount_rupees', v_amt_paise / 100.0
+  );
+end;
+$$;
+
+revoke all on function public.submit_upi_utr(text, text, text, text) from public;
+grant execute on function public.submit_upi_utr(text, text, text, text) to anon, authenticated;
+
+-- ============================================================================
 -- 8. ROW LEVEL SECURITY
 --    Rule: public sirf wahi padh sakta hai jo publish hua ho.
 --          Likhna sirf forms me (insert), aur admin ko sab.
@@ -321,6 +431,7 @@ alter table public.profiles      enable row level security;
 alter table public.plans         enable row level security;
 alter table public.addons        enable row level security;
 alter table public.leads         enable row level security;
+alter table public.payments      enable row level security;
 alter table public.projects      enable row level security;
 alter table public.reviews       enable row level security;
 alter table public.messages      enable row level security;
@@ -365,9 +476,20 @@ create policy "reviews manage" on public.reviews
 drop policy if exists "reviews delete" on public.reviews;
 create policy "reviews delete" on public.reviews for delete using (public.is_admin());
 
--- leads: anyone insert, sirf admin read/update/delete
+-- payments: sirf admin padh/manage kar sakta hai (public insert/update STRICTLY blocked!)
+drop policy if exists "payments admin" on public.payments;
+create policy "payments admin" on public.payments
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- leads: anyone insert (forced safe initial state), sirf admin read/update/delete
 drop policy if exists "leads insert" on public.leads;
-create policy "leads insert" on public.leads for insert with check (true);
+create policy "leads insert" on public.leads
+  for insert with check (
+    status = 'new'
+    and coalesce(advance_paid, false) = false
+    and coalesce(final_paid, false) = false
+    and coalesce(admin_notes, '[]'::jsonb) = '[]'::jsonb
+  );
 drop policy if exists "leads admin" on public.leads;
 create policy "leads admin" on public.leads for select using (public.is_admin());
 drop policy if exists "leads update" on public.leads;
@@ -412,7 +534,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
   ('resumes','resumes',false, 5242880, '{"application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"}'),
   ('avatars','avatars',false, 3145728, '{"image/jpeg","image/png","image/webp"}'),
   ('project-media','project-media',true, 10485760, '{"image/jpeg","image/png","image/webp","video/mp4"}'),
-  ('site-assets','site-assets',true, null, null)
+  ('site-assets','site-assets',true, 5242880, '{"image/jpeg","image/png","image/webp","image/svg+xml"}')
 on conflict (id) do update set 
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
@@ -503,19 +625,32 @@ grant execute on function public.track_order(text, text) to anon, authenticated;
 -- ============================================================================
 create extension if not exists "pg_net";
 
+-- IMPORTANT: Do NOT hardcode your EmailJS private accessToken in SQL or Git!
+-- Store it in Supabase Vault (vault.decrypted_secrets) as 'emailjs_access_token'
+-- or move email sending to a Supabase Edge Function using environment secrets.
 create or replace function public.send_order_email()
 returns trigger
-language plpgsql security definer as $$
+language plpgsql security definer set search_path = public as $$
 declare
   payload_admin jsonb;
   payload_client jsonb;
+  emailjs_token text;
 begin
+  select decrypted_secret into emailjs_token
+  from vault.decrypted_secrets
+  where name = 'emailjs_access_token'
+  limit 1;
+
+  if emailjs_token is null or emailjs_token = '' then
+    return NEW;
+  end if;
+
   -- To Admin
   payload_admin := jsonb_build_object(
-    'service_id', 'service_8ln5mu9',
+    'service_id', 'service_4jkbsfo',
     'template_id', 'template_ihpt477',
     'user_id', 'GIbeIviQo1ehc1gxX',
-    'accessToken', 'kmRDWNELq0281Hffb-fDi',
+    'accessToken', emailjs_token,
     'template_params', jsonb_build_object(
       'tracking_id', NEW.tracking_id,
       'name', NEW.full_name,
@@ -524,8 +659,7 @@ begin
       'plan', coalesce(NEW.plan_snapshot->>'name', ''),
       'total', NEW.total_amount,
       'advance', NEW.advance_amount,
-      'final', NEW.final_amount,
-      'details_text', row_to_json(NEW)::text
+      'final', NEW.final_amount
     )
   );
 
@@ -537,10 +671,10 @@ begin
 
   -- To Client
   payload_client := jsonb_build_object(
-    'service_id', 'service_8ln5mu9',
+    'service_id', 'service_4jkbsfo',
     'template_id', 'template_ihpt477',
     'user_id', 'GIbeIviQo1ehc1gxX',
-    'accessToken', 'kmRDWNELq0281Hffb-fDi',
+    'accessToken', emailjs_token,
     'template_params', jsonb_build_object(
       'tracking_id', NEW.tracking_id,
       'name', NEW.full_name,
@@ -550,7 +684,7 @@ begin
       'total', NEW.total_amount,
       'advance', NEW.advance_amount,
       'final', NEW.final_amount,
-      'track_url', 'https://yourdomain.com/track.html?id=' || NEW.tracking_id
+      'track_url', 'https://your-domain.com/track.html?id=' || NEW.tracking_id
     )
   );
 

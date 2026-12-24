@@ -1,0 +1,273 @@
+/* ==========================================================================
+   PixelForge Contact Page — Clean & Modern 3D Card Motion (assets/contact3d.css)
+   Minimal, zero clutter, flowing accent lines, gentle 3D float, live mouse tilt
+   + glossy spotlight glare (pauses cleanly while typing).
+   ========================================================================== */
+
+:root {
+  --ct-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ct-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+body[data-page="contact.html"] {
+  background:
+    radial-gradient(720px 440px at 86% -4%, rgba(56, 189, 248, 0.16), transparent 65%),
+    radial-gradient(660px 420px at 10% 18%, rgba(37, 99, 235, 0.11), transparent 65%),
+    radial-gradient(540px 360px at 78% 82%, rgba(16, 185, 129, 0.08), transparent 66%),
+    #E2E8F0;
+}
+
+.ct-section {
+  padding: clamp(26px, 5vw, 56px) 0 !important;
+}
+
+/* Minimal centered header */
+.ct-head {
+  text-align: center;
+  max-width: 580px;
+  margin: 0 auto 30px;
+}
+.ct-head h1 {
+  font-size: clamp(2rem, 4.8vw, 2.85rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.025em !important;
+  color: #020617;
+  margin: 0;
+}
+.ct-head p {
+  margin: 10px auto 0;
+  color: #475569;
+  font-size: 0.98rem;
+}
+
+/* 3D Perspective Layout */
+.ct-layout {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 22px;
+  align-items: start;
+  perspective: 1200px;
+}
+.ct-aside {
+  display: grid;
+  gap: 20px;
+  transform-style: preserve-3d;
+}
+
+/* Shared Clean 3D Glass Card */
+.ct-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px !important;
+  padding: clamp(22px, 3.5vw, 28px) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(37, 99, 235, 0.16) !important;
+  box-shadow:
+    0 22px 46px -22px rgba(15, 23, 42, 0.28),
+    0 4px 14px -6px rgba(37, 99, 235, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  opacity: 1;
+  transition: transform 280ms var(--ct-ease), box-shadow 280ms var(--ct-ease), border-color 220ms ease;
+}
+
+.ct-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: linear-gradient(90deg, #1D4ED8 0%, #38BDF8 50%, #10B981 100%);
+  background-size: 200% auto;
+  animation: ct-bar-flow 4.8s linear infinite;
+  z-index: 3;
+}
+
+.ct-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(
+    300px circle at var(--cgx, 50%) var(--cgy, 30%),
+    rgba(56, 189, 248, 0.18),
+    rgba(37, 99, 235, 0.06) 42%,
+    transparent 72%
+  );
+  transition: opacity 220ms ease;
+}
+
+.ct-card.is-focused {
+  border-color: rgba(37, 99, 235, 0.38) !important;
+  box-shadow: 0 28px 56px -22px rgba(37, 99, 235, 0.26) !important;
+}
+
+@media (hover: hover) {
+  .ct-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(37, 99, 235, 0.36) !important;
+    box-shadow:
+      0 30px 60px -22px rgba(37, 99, 235, 0.26),
+      0 10px 22px -10px rgba(15, 23, 42, 0.2) !important;
+  }
+  .ct-card:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Keep form controls crisp and non-flickering */
+.ct-card > * {
+  position: relative;
+  z-index: 3;
+}
+.ct-card .btn,
+.ct-card .wa-ico {
+  transition: transform 220ms var(--ct-spring), box-shadow 220ms ease;
+}
+
+/* WhatsApp card accent */
+.ct-wa-card {
+  text-align: center;
+  border-color: rgba(16, 185, 129, 0.24) !important;
+}
+.ct-wa-card::before {
+  background: linear-gradient(90deg, #059669 0%, #34D399 50%, #38BDF8 100%);
+  background-size: 200% auto;
+}
+.ct-wa-card::after {
+  background: radial-gradient(
+    280px circle at var(--cgx, 50%) var(--cgy, 30%),
+    rgba(16, 185, 129, 0.18),
+    rgba(56, 189, 248, 0.06) 45%,
+    transparent 72%
+  );
+}
+.ct-wa-card .wa-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #16A34A 0%, #25D366 100%);
+  box-shadow: 0 14px 28px -10px rgba(37, 211, 102, 0.65);
+  transition: transform 240ms var(--ct-spring);
+  animation: ct-ico-bob 3.6s ease-in-out infinite;
+}
+.ct-wa-btn {
+  background: linear-gradient(125deg, #15803D 0%, #22C55E 60%, #10B981 100%) !important;
+  box-shadow: 0 12px 24px -10px rgba(22, 163, 74, 0.6) !important;
+  border-radius: 13px !important;
+  min-height: 48px !important;
+  font-weight: 700 !important;
+}
+
+/* Compact 2-column form row on desktop */
+.ct-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.ct-card .field label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 6px;
+}
+.ct-card .field input,
+.ct-card .field select,
+.ct-card .field textarea {
+  border-radius: 13px !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.11) !important;
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  transition: border-color 180ms ease, box-shadow 200ms ease, background 180ms ease;
+}
+.ct-card .field input:focus,
+.ct-card .field select:focus,
+.ct-card .field textarea:focus {
+  background: #FFFFFF !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14) !important;
+  outline: none;
+}
+.ct-card .field.err input,
+.ct-card .field.err textarea {
+  border-color: #EF4444 !important;
+}
+
+.ct-submit-btn {
+  min-height: 50px !important;
+  border-radius: 13px !important;
+  font-family: 'Space Grotesk', system-ui, sans-serif !important;
+  font-weight: 700 !important;
+  background: linear-gradient(125deg, #1D4ED8 0%, #2563EB 55%, #0EA5E9 100%) !important;
+  box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.55) !important;
+}
+
+.ct-card .info-row {
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 0.9rem;
+}
+.ct-card .info-row:last-of-type { border-bottom: none; }
+.ct-card .soc2 {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: #F1F5F9;
+  color: #334155;
+  transition: transform 220ms var(--ct-spring), background 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+@media (hover: hover) {
+  .ct-card .soc2:hover {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    transform: translateY(-4px) scale(1.08) !important;
+    box-shadow: 0 10px 20px -8px rgba(37, 99, 235, 0.6) !important;
+  }
+}
+
+/* Keyframes (calm & smooth — zero wobble) */
+@keyframes ct-bar-flow {
+  from { background-position: 0% center; }
+  to   { background-position: 200% center; }
+}
+@keyframes ct-ico-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-5px); }
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .ct-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .ct-row-2 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* Reduced motion */
+html[data-motion="reduced"] .ct-card,
+html[data-motion="reduced"] .ct-card::before,
+html[data-motion="reduced"] .ct-wa-card .wa-ico {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-card,
+  .ct-card::before,
+  .ct-wa-card .wa-ico {
+    animation: none !important;
+  }
+}

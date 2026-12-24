@@ -1,6 +1,7 @@
 // order.js - 3-step wizard: plan → details+uploads → confirm.
-import { boot, $, $$, esc, isEmail, isPhone, toast } from './common.js';
-import { CONFIG, money, waLink } from './config.js';
+import { boot, $, $$, esc, isEmail, isPhone, toast } from './common.js?v=12';
+import { CONFIG, money, halfSplit, waLink } from './config.js';
+import { attachBotGuard } from './antibot.js';
 import {
   getPlans, getAddons, uploadFile, insertLead, hasRecentLead, makeTrackingId,
 } from './supabase-client.js';
@@ -116,10 +117,14 @@ function currentTotal() {
 }
 function updateSplit() {
   const total = currentTotal();
-  const half = Math.round(total / 2);
-  $('#splitBox').innerHTML = total
-    ? `<span>Total <b>${money(total)}</b></span><span>${money(half)} after demo · ${money(total - half)} at hosting</span>`
-    : `<span>Choose a plan to total dikhega</span>`;
+  const split = halfSplit(total);
+  const box = $('#splitBox');
+  box.innerHTML = total
+    ? `<span>Total <b>${money(total)}</b></span><span>${money(split.first)} after demo · ${money(split.second)} at hosting</span>`
+    : `<span>Choose a plan to see total</span>`;
+  box.classList.remove('is-flash');
+  void box.offsetWidth;
+  if (total) box.classList.add('is-flash');
 }
 
 /* ============================================================
@@ -154,7 +159,7 @@ function wireDrop(dropEl, inputEl, onFile) {
 
 wireDrop($('#resumeDrop'), $('#resumeInput'), (file) => {
   if (!/\.(pdf|docx?|PDF|DOCX?|DOC)$/.test(file.name)) { toast('Only PDF or Word files are allowed', 'err'); return; }
-  if (file.size > MAX_RESUME) { toast(`File ${CONFIG.MAX_RESUME_MB}MB is larger than`, 'err'); return; }
+  if (file.size > MAX_RESUME) { toast(`File is larger than ${CONFIG.MAX_RESUME_MB}MB`, 'err'); return; }
   resumeFile = file;
   renderResumeChip();
 });
@@ -171,7 +176,7 @@ function renderResumeChip() {
 /* -- avatar with client-side compression -- */
 wireDrop($('#avatarDrop'), $('#avatarInput'), (file) => {
   if (!file.type.startsWith('image/')) { toast('Only image files are allowed', 'err'); return; }
-  if (file.size > MAX_IMAGE) { toast(`Photo ${CONFIG.MAX_IMAGE_MB}MB is larger than`, 'err'); return; }
+  if (file.size > MAX_IMAGE) { toast(`Photo is larger than ${CONFIG.MAX_IMAGE_MB}MB`, 'err'); return; }
   compressImage(file, 1200).then(blob => {
     avatarBlob = blob;
     if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
@@ -234,7 +239,7 @@ function setErr(name, on) {
 
 function validateStep(stepN) {
   if (stepN === 1) {
-    if (!chosenPlanSlug) { toast('Pehle ek plan chunein', 'err'); return false; }
+    if (!chosenPlanSlug) { toast('Please select a plan first', 'err'); return false; }
     return true;
   }
   if (stepN === 2) {
@@ -257,9 +262,19 @@ function validateStep(stepN) {
 
 function goToStep(n, silent = false) {
   if (!silent && n > step && !validateStep(step)) return;
+  const prevStep = step;
   step = Math.min(Math.max(n, 1), TOTAL_STEPS);
+  const dir = step > prevStep ? 'dir-next' : (step < prevStep ? 'dir-prev' : '');
 
-  $$('.step').forEach(s => s.classList.toggle('is-on', Number(s.dataset.step) === step));
+  $$('.step').forEach(s => {
+    const on = Number(s.dataset.step) === step;
+    s.classList.remove('dir-next', 'dir-prev');
+    s.classList.toggle('is-on', on);
+    if (on && dir) {
+      void s.offsetWidth;
+      s.classList.add(dir);
+    }
+  });
   $$('#stepper .sdot').forEach(d => {
     const s = Number(d.dataset.s);
     d.classList.toggle('now', s === step);
@@ -289,7 +304,7 @@ function renderReview() {
   const d = Object.fromEntries(new FormData(form).entries());
   const p = currentPlan();
   const total = currentTotal();
-  const half = Math.round(total / 2);
+  const split = halfSplit(total);
 
   const addonNames = addons.filter(a => chosenAddons.has(a.id)).map(a => a.name).join(', ') || '-';
 
@@ -298,7 +313,7 @@ function renderReview() {
       <h3>Plan <button type="button" data-goto="1">Edit</button></h3>
       <div class="rev-line"><b>Plan:</b> ${esc(p?.name || '-')} - ${money(p?.price || 0)}</div>
       <div class="rev-line"><b>Add-ons:</b> ${esc(addonNames)}</div>
-      <div class="rev-line"><b>Total:</b> ${money(total)} (${money(half)} after demo, ${money(total - half)} at hosting)</div>
+      <div class="rev-line"><b>Total:</b> ${money(total)} (${money(split.first)} after demo, ${money(split.second)} at hosting)</div>
     </div>
     <div class="rev-block">
       <h3>Details <button type="button" data-goto="2">Edit</button></h3>
@@ -306,7 +321,7 @@ function renderReview() {
       <div class="rev-line"><b>Email:</b> ${esc(d.email || '-')}</div>
       <div class="rev-line"><b>WhatsApp:</b> ${esc(d.whatsapp || '-')}</div>
       <div class="rev-line"><b>Title:</b> ${esc(d.profession_title || '-')}</div>
-      <div class="rev-line"><b>Resume:</b> ${resumeFile ? esc(resumeFile.name) : (d.needs_content ? 'Content aap likhenge' : 'Not provided')}</div>
+      <div class="rev-line"><b>Resume:</b> ${resumeFile ? esc(resumeFile.name) : (d.needs_content ? 'We will write the content' : 'Not provided')}</div>
       <div class="rev-line"><b>Photo:</b> ${avatarBlob ? 'Will be uploaded' : 'Not provided'}</div>
     </div>`;
 
@@ -349,16 +364,21 @@ function restoreDraft() {
    SUBMIT
    ============================================================ */
 const form = $('#orderForm');
+const orderGuard = attachBotGuard(form, { key: 'order', minMs: 2500, cooldownMs: 30000 });
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (step !== TOTAL_STEPS) return;
 
-  if (form.website.value) { toast('Order received!', 'ok'); return; } // honeypot
+  const guardRes = orderGuard.check();
+  if (!guardRes.ok) {
+    toast(guardRes.silent ? 'Order received!' : guardRes.reason, guardRes.silent ? 'ok' : 'err');
+    return;
+  }
   if (!$('#agreeTerms').checked) { toast('Please accept the payment terms', 'err'); return; }
 
   const btn = $('#submitBtn');
   btn.disabled = true;
-  btn.textContent = 'Submit ho raha hai…';
+  btn.textContent = 'Submitting order…';
 
   const d = Object.fromEntries(new FormData(form).entries());
   const email = (d.email || '').trim();
@@ -374,7 +394,7 @@ form.addEventListener('submit', async (e) => {
   const trackingId = makeTrackingId();
   const plan = currentPlan();
   const total = currentTotal();
-  const half = Math.round(total / 2);
+  const split = halfSplit(total);
 
   let resumeUrl = null, avatarUrl = null;
 
@@ -404,8 +424,8 @@ form.addEventListener('submit', async (e) => {
     plan_snapshot: plan || null,
     addons: addons.filter(a => chosenAddons.has(a.id)),
     total_amount: total,
-    advance_amount: half,
-    final_amount: total - half,
+    advance_amount: split.first,
+    final_amount: split.second,
 
     profession_title: (d.profession_title || '').trim(),
     bio: (d.bio || '').trim(),
@@ -440,6 +460,7 @@ form.addEventListener('submit', async (e) => {
     return;
   }
 
+  orderGuard.markSent();
   localStorage.removeItem(AUTOSAVE_KEY);
   sendEmails(payload).catch(() => {}); // non-blocking, submission fail nahi honi chahiye
 

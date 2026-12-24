@@ -5,6 +5,7 @@ import { adminCurrentProfile, adminSignOut } from './supabase-client.js';
 const NAV = [
   ['dashboard.html', 'Dashboard', 'grid'],
   ['leads.html',     'Leads',     'inbox'],
+  ['payments.html',  'Payments',  'card'],
   ['projects.html',  'Portfolio', 'case'],
   ['admin-reviews.html',   'Reviews',   'star'],
   ['plans.html',     'Plans',     'tag'],
@@ -16,6 +17,7 @@ const NAV = [
 const ICON = {
   grid:  '<rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>',
   inbox: '<path d="M3 12h4.5l1.5 3h6l1.5-3H21" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="6" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  card:  '<rect x="2.5" y="5.5" width="19" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 10h19M6.5 14.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   case:  '<rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7" fill="none" stroke="currentColor" stroke-width="1.7"/>',
   star:  '<path d="M12 2.5 15 9l7 .9-5.2 4.9 1.4 6.9L12 18l-6.2 3.7 1.4-6.9L2 9.9 9 9l3-6.5Z"/>',
   tag:   '<path d="M11.4 3H20a1 1 0 0 1 1 1v8.6a1 1 0 0 1-.3.7l-8 8a1 1 0 0 1-1.4 0l-8.6-8.6a1 1 0 0 1 0-1.4l8-8a1 1 0 0 1 .7-.3Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16.5" cy="7.5" r="1.4"/>',
@@ -104,6 +106,34 @@ function buildTopbar(title) {
   $id('admThemeBtn').addEventListener('click', toggleTheme);
 }
 
+function ensureAdminMotion() {
+  if (!document.getElementById('adm-motion-css')) {
+    const link = document.createElement('link');
+    link.id = 'adm-motion-css';
+    link.rel = 'stylesheet';
+    link.href = 'assets/admin-motion.css?v=3';
+    document.head.appendChild(link);
+  }
+  if (!document.documentElement.dataset.admRipple) {
+    document.documentElement.dataset.admRipple = '1';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.addEventListener('pointerdown', (e) => {
+        const el = e.target.closest('.adm-btn, .adm-nav-item, .adm-logout, .adm-icon-btn');
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const size = Math.max(r.width, r.height) * 0.65;
+        const dot = document.createElement('span');
+        dot.className = 'adm-ripple';
+        dot.style.width = dot.style.height = `${size}px`;
+        dot.style.left = `${e.clientX - r.left}px`;
+        dot.style.top = `${e.clientY - r.top}px`;
+        el.appendChild(dot);
+        setTimeout(() => dot.remove(), 420);
+      }, { passive: true });
+    }
+  }
+}
+
 /**
  * guard(pageTitle) — call first thing on every admin page.
  * Checks Supabase session + admin role; redirects to login.html if not authorized.
@@ -111,6 +141,7 @@ function buildTopbar(title) {
  */
 export async function guard(pageTitle) {
   initTheme();
+  ensureAdminMotion();
   const profile = await adminCurrentProfile();
   if (!profile || profile.role !== 'admin') {
     location.href = 'login.html' + (profile ? '?err=notadmin' : '');

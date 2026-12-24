@@ -1,5 +1,5 @@
 // leads.js — search/filter/paginate leads, detail drawer with full edit control.
-import { guard, $, $$, esc, toast, fmtDate, fmtDateTime, confirmModal, exportCsv } from './shell.js';
+import { guard, $, $$, esc, toast, fmtDate, fmtDateTime, confirmModal, exportCsv } from './shell.js?v=5';
 import { CONFIG, money, waLink } from './config.js';
 import {
     adminListLeads, adminUpdateLead, adminDeleteLead, adminAddLeadNote, getSignedUrl, sb
@@ -13,10 +13,10 @@ function debounce_(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setT
 const STATUS_LABEL = {
     new: 'Order received', 
     in_progress: 'Designing', 
-    demo_sent: 'Demo ready',
+    demo_sent: 'Demo ready (Request 50% Advance)',
     advance_paid: '50% Advance Paid', 
     revisions: 'Revisions', 
-    approved: 'Approved', 
+    approved: 'Approved (Request Final 50%)', 
     final_paid: '50% Final Paid',
     live: 'Live', 
     cancelled: 'Cancelled',
@@ -45,13 +45,13 @@ async function load() {
     body.innerHTML = `<tr><td colspan="7" class="adm-empty">No leads found</td></tr>`;
   } else {
     body.innerHTML = items.map(l => `
-      <tr class="clickable" data-id="${l.id}">
+      <tr class="clickable" data-id="${esc(l.id)}">
         <td><code>${esc(l.tracking_id)}</code></td>
         <td>${esc(l.full_name)}</td>
         <td>${esc(l.email)}</td>
         <td>${esc(l.plan_snapshot?.name || '—')}</td>
         <td>${esc(l.whatsapp)}</td>
-        <td><span class="badge badge-${l.status}">${esc(STATUS_LABEL[l.status] || l.status)}</span></td>
+        <td><span class="badge badge-${esc(l.status)}">${esc(STATUS_LABEL[l.status] || l.status)}</span></td>
         <td class="lead-amount">${money(l.total_amount)}</td>
         <td>${fmtDate(l.created_at)}</td>
       </tr>`).join('');
@@ -151,6 +151,9 @@ function renderDrawer(l) {
         <select id="statusSel">
           ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}
         </select>
+        <small style="display:block;margin-top:5px;color:var(--muted);font-size:.74rem">
+          QR show karne ke liye: Advance = <b>Demo ready</b> + Advance unticked · Final = <b>Approved</b> + Final unticked.
+        </small>
       </div>
       <div class="adm-field">
         <label for="demoUrlInput">Demo URL</label>
@@ -204,21 +207,20 @@ $('#saveLeadBtn').addEventListener('click', async () => {
   btn.disabled = true; btn.textContent = 'Saving…';
 
   const newStatus = $('#statusSel').value;
-    const demoUrl = $('#demoUrlInput').value.trim() || null;
-    let advPaid = $('#advancePaid').checked;
-    let finPaid = $('#finalPaid').checked;
-    
-    // Auto-sync logic so admin doesn't have to manually check the boxes if they change the status
-    const statIdx = Object.keys(STATUS_LABEL).indexOf(newStatus);
-    const advIdx = Object.keys(STATUS_LABEL).indexOf('advance_paid');
-    const finIdx = Object.keys(STATUS_LABEL).indexOf('final_paid');
-    
-    if (statIdx >= advIdx) advPaid = true;
-    if (statIdx >= finIdx) finPaid = true;
-    
-    // Reflect back to UI just in case
-    $('#advancePaid').checked = advPaid;
-    $('#finalPaid').checked = finPaid;
+  const demoUrl = $('#demoUrlInput').value.trim() || null;
+  let advPaid = $('#advancePaid').checked;
+  let finPaid = $('#finalPaid').checked;
+
+  // Only auto-tick when admin explicitly chooses the exact "*_paid" status.
+  // Never silently force advance_paid=true on "demo_sent" or block unchecking!
+  if (newStatus === 'advance_paid') advPaid = true;
+  if (newStatus === 'final_paid') finPaid = true;
+  if (newStatus === 'new' || newStatus === 'in_progress') {
+    // Allow resetting cleanly if checkboxes are untouched? Respect checkboxes as-is!
+  }
+
+  $('#advancePaid').checked = advPaid;
+  $('#finalPaid').checked = finPaid;
     
 
   const patch = { status: newStatus, demo_url: demoUrl, advance_paid: advPaid, final_paid: finPaid };

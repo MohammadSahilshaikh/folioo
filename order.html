@@ -4,13 +4,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Start your site - PixelForge</title>
-<meta property="og:title" content="Start your site - PixelForge">
-<meta property="og:description" content="Order in 5 minutes. Zero advance. First payment only after seeing the demo.">
+<title>Order Your Portfolio Website - PixelForge</title>
+<meta property="og:title" content="Order Your Portfolio Website - PixelForge">
+<meta property="og:description" content="Start your portfolio or business website order in 5 minutes with zero advance. Review your live demo first and pay only if you love it.">
+<meta property="og:url" content="https://your-domain.com/order.html">
 <meta property="og:image" content="https://your-domain.com/assets/og-image.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Order in 5 minutes. Zero advance. First payment only after seeing the demo.">
+<meta name="description" content="Start your portfolio or business website order in 5 minutes with zero advance. Review your live demo first and pay only if you love it.">
 <meta name="theme-color" content="#0A0A0F">
 <link rel="canonical" href="https://your-domain.com/order.html">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -60,7 +61,8 @@ p{margin:0 0 1rem}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px}
 
 /* ---- stepper ---- */
-.stepper{display:flex;align-items:center;gap:0;margin:22px 0 6px}
+.stepper{display:flex;align-items:center;gap:0;margin:26px 0 32px}
+#orderForm .card:hover{transform:none !important;box-shadow:0 8px 24px -6px rgba(0,0,0,0.08),0 4px 10px -4px rgba(0,0,0,0.04)}
 .sdot{display:flex;flex-direction:column;align-items:center;gap:7px;flex:1;position:relative}
 .sdot b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);
   font-size:.86rem;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);transition:.25s}
@@ -775,16 +777,20 @@ p{margin:0 0 1rem;font-weight:400}
 }
 
 </style>
-  <link rel="stylesheet" href="assets/navbar.css?v=2">
+  <link rel="stylesheet" href="assets/navbar.css?v=7">
+  <link rel="stylesheet" href="assets/motion.css?v=16">
+  <link rel="stylesheet" href="assets/order3d.css?v=2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <main id="main">
   <section class="section">
     <div class="wrap">
-      <span class="chip">Advance ₹0</span>
-      <h1 style="margin-top:12px">Start your website</h1>
-      <p class="lede" style="margin-top:8px">3 quick steps. No payment required anywhere.</p>
+      <div class="or-head">
+        <span class="chip">Advance ₹0</span>
+        <h1>Start your website</h1>
+        <p class="lede">3 quick steps. No payment required anywhere.</p>
+      </div>
 
       <!-- stepper -->
       <div class="stepper" id="stepper">
@@ -823,14 +829,14 @@ p{margin:0 0 1rem;font-weight:400}
             <div class="field" data-f="email">
               <label for="fEmail">Email</label>
               <input id="fEmail" name="email" type="email" required>
-              <span class="err-msg">Sahi email daalein</span>
+              <span class="err-msg">Enter a valid email</span>
             </div>
           </div>
           <div class="row2">
             <div class="field" data-f="whatsapp">
               <label for="fWa">WhatsApp number</label>
               <input id="fWa" name="whatsapp" type="tel" inputmode="numeric" placeholder="98765 43210" required>
-              <span class="err-msg">10-digit number daalein</span>
+              <span class="err-msg">Enter a 10-digit number</span>
             </div>
             <div class="field" data-f="city">
               <label for="fCity">City</label>
@@ -842,11 +848,11 @@ p{margin:0 0 1rem;font-weight:400}
           <div class="field" data-f="profession_title">
             <label for="fTitle">Professional title</label>
             <input id="fTitle" name="profession_title" type="text" placeholder="e.g. MERN Stack Developer" required>
-            <span class="err-msg">Title likhiye</span>
+            <span class="err-msg">Please enter your title</span>
           </div>
           <div class="field" data-f="bio">
             <label for="fBio">About you (short bio)</label>
-            <textarea id="fBio" name="bio" maxlength="600" placeholder="2-3 lines apne baare me…" required></textarea>
+            <textarea id="fBio" name="bio" maxlength="600" placeholder="2–3 lines about yourself…" required></textarea>
             <span class="err-msg">Write a short bio</span>
           </div>
           <div class="field" data-f="skills">
@@ -888,7 +894,7 @@ p{margin:0 0 1rem;font-weight:400}
               <input type="file" id="resumeInput" accept=".pdf,.doc,.docx">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
               <div class="dtitle">Drop here or click</div>
-              <div class="dsub">PDF ya Word, max 5MB</div>
+              <div class="dsub">PDF or Word, max 5MB</div>
             </div>
             <div id="resumeChip"></div>
             <label class="checkbox-line">
@@ -910,7 +916,7 @@ p{margin:0 0 1rem;font-weight:400}
 
           <div class="field" data-f="notes">
             <label for="fNotes">Anything else to add</label>
-            <textarea id="fNotes" name="notes" placeholder="Koi extra requirement…"></textarea>
+            <textarea id="fNotes" name="notes" placeholder="Any extra requirement…"></textarea>
           </div>
 
           <div class="privacy-note">
@@ -941,6 +947,6 @@ p{margin:0 0 1rem;font-weight:400}
     </div>
   </section>
 </main>
-<script type="module" src="./order.js"></script>
+<script type="module" src="./order.js?v=10"></script>
 </body>
 </html>

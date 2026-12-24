@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<!-- payments.html — Admin Razorpay payment verification ledger. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments — Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --accent:#A3E635; --accent-2:#38BDF8;
+  --bg:#0A0A0F; --surface:#13131E; --surface-2:#1B1B29; --surface-3:#23233450;
+  --text:#EDEDF2; --muted:#9A9AB2; --border:rgba(255,255,255,.09);
+  --shadow:0 16px 40px -22px rgba(0,0,0,.85);
+  --danger:#EF4444; --warn:#F59E0B; --ok:#22C55E;
+  --r:12px; --r-lg:16px; --r-pill:999px;
+  --tap:42px; --sidebar-w:236px; --topbar-h:60px;
+  --ease:cubic-bezier(.22,.8,.3,1);
+  --f-display:'Space Grotesk',system-ui,sans-serif; --f-body:'Inter',system-ui,sans-serif;
+}
+[data-theme="light"]{
+  --bg:#F5F6FA; --surface:#FFFFFF; --surface-2:#F0F1F6;
+  --text:#12121B; --muted:#666B80; --border:rgba(10,10,30,.1);
+  --shadow:0 14px 34px -24px rgba(20,20,60,.3);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--f-body);font-size:14.5px;line-height:1.55}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--f-display);margin:0;font-weight:600;letter-spacing:-.01em}
+
+.adm-sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);z-index:200;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;transition:transform .25s var(--ease);
+}
+.adm-main{margin-left:var(--sidebar-w);min-height:100vh;display:flex;flex-direction:column}
+.adm-page-inner{padding:24px clamp(16px,3vw,28px) 60px}
+.adm-brand{display:flex;align-items:center;gap:10px;padding:20px 18px;font-family:var(--f-display);font-weight:700;border-bottom:1px solid var(--border)}
+.adm-brand-mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,var(--accent),var(--accent-2))}
+.adm-brand-tag{font-size:.68rem;color:var(--muted);background:var(--surface-2);padding:2px 8px;border-radius:99px}
+.adm-nav{flex:1;overflow-y:auto;padding:12px 10px}
+.adm-nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:.88rem;font-weight:600;margin-bottom:2px;transition:.18s}
+.adm-nav-item:hover{background:var(--surface-2);color:var(--text)}
+.adm-nav-item.is-active{background:color-mix(in srgb,var(--accent) 12%,var(--surface-2));color:var(--accent)}
+.adm-side-foot{border-top:1px solid var(--border);padding:14px}
+.adm-user{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.adm-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#05050A;background:linear-gradient(140deg,var(--accent),var(--accent-2))}
+.adm-user b{display:block;font-size:.85rem}
+.adm-user small{color:var(--muted);font-size:.75rem;word-break:break-all}
+.adm-logout{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);font-size:.83rem;font-weight:600;cursor:pointer}
+.adm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190;opacity:0;pointer-events:none;transition:.25s}
+body.adm-sidebar-open .adm-overlay{opacity:1;pointer-events:auto}
+.adm-topbar{position:sticky;top:0;z-index:80;height:var(--topbar-h);display:flex;align-items:center;gap:14px;padding:0 clamp(14px,3vw,26px);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.adm-icon-btn{width:var(--tap);height:var(--tap);display:grid;place-items:center;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);cursor:pointer}
+#admBurger{display:none}
+
+.adm-grid{display:grid;gap:14px;margin-bottom:20px}
+.adm-g3{grid-template-columns:repeat(3,1fr)}
+.adm-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px}
+.adm-stat b{display:block;font-family:var(--f-display);font-size:1.6rem;line-height:1.15}
+.adm-stat span{color:var(--muted);font-size:.8rem}
+
+.adm-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.adm-toolbar input{flex:1;min-width:220px;min-height:40px;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.adm-toolbar select{min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+
+.adm-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
+table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:860px}
+.adm-table th{text-align:left;padding:12px 14px;color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);background:var(--surface-2)}
+.adm-table td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.adm-table tr:last-child td{border-bottom:none}
+.adm-empty{padding:44px 20px;text-align:center;color:var(--muted)}
+
+.badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;font-size:.72rem;font-weight:700;white-space:nowrap}
+.badge-verified{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.badge-pending{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.badge-rejected{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.badge-advance{background:color-mix(in srgb,#38BDF8 16%,transparent);color:#38BDF8}
+.badge-final{background:color-mix(in srgb,#A78BFA 16%,transparent);color:#A78BFA}
+
+.adm-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);font-size:.78rem;font-weight:600;cursor:pointer}
+.adm-btn-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.adm-btn-danger{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+.adm-modal-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px}
+.adm-modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;max-width:380px;width:100%}
+.adm-modal-actions{display:flex;gap:10px;justify-content:flex-end}
+#adm-toasts{position:fixed;right:20px;bottom:20px;z-index:400;display:grid;gap:8px}
+.adm-toast{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:12px 15px;border-radius:10px;font-size:.85rem;opacity:0;transform:translateY(10px);transition:.25s}
+.adm-toast.in{opacity:1;transform:none}
+.adm-toast--ok{border-left-color:var(--ok)}
+.adm-toast--err{border-left-color:var(--danger)}
+
+@media (max-width:900px){
+  .adm-sidebar{transform:translateX(-100%)}
+  body.adm-sidebar-open .adm-sidebar{transform:translateX(0)}
+  .adm-main{margin-left:0}
+  #admBurger{display:grid}
+  .adm-g3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="adm-main">
+  <div class="adm-page-inner">
+
+    <div class="adm-grid adm-g3">
+      <div class="adm-card adm-stat">
+        <b id="statVerifiedAmt">₹0</b>
+        <span>Total Verified Revenue</span>
+      </div>
+      <div class="adm-card adm-stat">
+        <b id="statVerifiedCount">0</b>
+        <span>Verified Payments</span>
+      </div>
+      <div class="adm-card adm-stat">
+        <b id="statFlaggedCount">0</b>
+        <span>Pending / Rejected</span>
+      </div>
+    </div>
+
+    <div class="adm-toolbar">
+      <input id="paySearch" type="search" placeholder="Search by Tracking ID (PF-...), Email, or 12-digit UTR">
+      <select id="payFilter">
+        <option value="all">All Status</option>
+        <option value="verified">Verified</option>
+        <option value="pending">Pending</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
+
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Tracking ID</th>
+            <th>Email</th>
+            <th>Stage</th>
+            <th>Amount</th>
+            <th>UTR / Payment ID</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="payBody">
+          <tr><td colspan="9" class="adm-empty">Loading payments...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+<script type="module" src="./payments.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+
+# Admin & internal pages
+Disallow: /login.html
+Disallow: /dashboard.html
+Disallow: /leads.html
+Disallow: /payments.html
+Disallow: /projects.html
+Disallow: /plans.html
+Disallow: /messages.html
+Disallow: /content.html
+Disallow: /settings.html
+Disallow: /admin-reviews.html
+Disallow: /thank-you.html
+Disallow: /track.html
+Disallow: /_admin_scratch_backup_/
+
+Sitemap: https://your-domain.com/sitemap.xml

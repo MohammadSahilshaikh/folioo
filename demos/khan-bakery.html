@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Khan Bakery — Artisan Cakes &amp; Fresh Bakes (Live Demo)</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFF8F0;
+    --surface: #FFFFFF;
+    --cream: #F6E8D7;
+    --ink: #2C1810;
+    --muted: #6F4E37;
+    --accent: #C85A17;
+    --accent-2: #E8993E;
+    --border: rgba(44, 24, 16, 0.12);
+    --shadow: 0 20px 50px -22px rgba(44, 24, 16, 0.28);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, .serif { font-family: 'Playfair Display', Georgia, serif; margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+
+  /* Demo ribbon */
+  .demo-bar {
+    position: fixed; left: 16px; bottom: 16px; z-index: 90;
+    display: flex; align-items: center; gap: 10px;
+    background: #1B120D; color: #FFF8F0;
+    padding: 8px 14px; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600;
+    box-shadow: 0 12px 30px -10px rgba(0,0,0,0.45);
+  }
+  .demo-bar a { color: #F7B76B; text-decoration: underline; }
+
+  /* Floating flour particles */
+  .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .crumb {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,153,62,0.32), transparent 70%);
+    animation: drift linear infinite;
+  }
+  @keyframes drift {
+    0% { transform: translateY(110vh) translateX(0) rotate(0deg); opacity: 0; }
+    15% { opacity: 0.75; }
+    85% { opacity: 0.65; }
+    100% { transform: translateY(-10vh) translateX(40px) rotate(180deg); opacity: 0; }
+  }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(255, 248, 240, 0.85);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav {
+    width: min(1160px, calc(100% - 32px)); margin: 0 auto;
+    height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; }
+  .logo-badge {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; display: grid; place-items: center; font-size: 1.15rem;
+    transition: transform 280ms var(--ease-spring);
+  }
+  .logo:hover .logo-badge { transform: rotate(-10deg) scale(1.1); }
+  .nav-links { display: flex; gap: 22px; font-size: 0.94rem; font-weight: 600; color: var(--muted); }
+  .nav-links a:hover { color: var(--accent); }
+  .cart-btn {
+    position: relative; display: inline-flex; align-items: center; gap: 8px;
+    border: none; border-radius: 999px; padding: 10px 18px;
+    background: var(--ink); color: #FFF8F0; font-weight: 700; font-size: 0.88rem;
+    transition: transform 220ms var(--ease-spring), background 200ms;
+  }
+  .cart-btn:hover { background: var(--accent); transform: translateY(-2px); }
+  .cart-btn:active { transform: scaleX(1.06) scaleY(0.9); }
+  .cart-count {
+    min-width: 22px; height: 22px; border-radius: 999px;
+    background: var(--accent-2); color: var(--ink); font-size: 0.78rem;
+    display: grid; place-items: center; padding: 0 5px;
+  }
+  .cart-count.pop { animation: pop 320ms var(--ease-spring); }
+
+  /* Hero */
+  .wrap { width: min(1160px, calc(100% - 32px)); margin: 0 auto; position: relative; z-index: 1; }
+  .hero {
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center;
+    padding: 64px 0 56px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px;
+    background: var(--cream); color: var(--accent);
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .hero h1 { font-size: clamp(2.5rem, 5.5vw, 4.3rem); line-height: 1.04; margin: 18px 0 20px; }
+  .hero h1 em { color: var(--accent); font-style: italic; }
+  .hero p { color: var(--muted); font-size: 1.08rem; line-height: 1.65; max-width: 48ch; margin: 0 0 28px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 26px; border-radius: 999px; border: 1.5px solid var(--ink);
+    font-weight: 700; font-size: 0.95rem; background: transparent; color: var(--ink);
+    position: relative; overflow: hidden;
+    transition: transform 240ms var(--ease-spring), box-shadow 240ms var(--ease-out), background 200ms;
+  }
+  .btn:hover { transform: translateY(-3px); }
+  .btn:active { transform: scaleX(1.05) scaleY(0.91); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #A9450E);
+    border-color: transparent; color: #FFF;
+    box-shadow: 0 14px 30px -12px rgba(200, 90, 23, 0.55);
+  }
+  .btn-wa {
+    background: #1EA952; border-color: transparent; color: #fff;
+    box-shadow: 0 14px 30px -12px rgba(30, 169, 82, 0.5);
+  }
+
+  .hero-art {
+    position: relative; aspect-ratio: 1 / 1; border-radius: 36px;
+    background: radial-gradient(circle at 30% 25%, #FFDDB5, #E8993E 52%, #A9450E 100%);
+    padding: 28px; display: grid; place-items: center; box-shadow: var(--shadow);
+    overflow: hidden;
+    animation: heroFloat 5s ease-in-out infinite;
+  }
+  @keyframes heroFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(1.2deg); }
+  }
+  .cake-plate {
+    width: 78%; aspect-ratio: 1 / 1; border-radius: 50%;
+    background: #FFFDF9; display: grid; place-items: center;
+    box-shadow: 0 28px 60px -18px rgba(44, 24, 16, 0.42);
+    font-size: clamp(5rem, 11vw, 7.5rem);
+    position: relative;
+  }
+  .float-tag {
+    position: absolute; background: #FFF; color: var(--ink);
+    padding: 10px 14px; border-radius: 16px; font-weight: 700; font-size: 0.85rem;
+    box-shadow: 0 16px 32px -14px rgba(44, 24, 16, 0.35);
+    animation: bob 3.8s ease-in-out infinite;
+  }
+  .float-tag.t1 { top: 20px; left: 18px; }
+  .float-tag.t2 { bottom: 24px; right: 18px; animation-delay: 1.2s; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* Marquee */
+  .marquee {
+    overflow: hidden; background: var(--ink); color: #F7D4A6;
+    padding: 14px 0; white-space: nowrap; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .marquee-track { display: inline-flex; gap: 40px; animation: marq 22s linear infinite; }
+  @keyframes marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* Menu Section */
+  section { padding: 72px 0; }
+  .sec-head { text-align: center; margin-bottom: 34px; }
+  .sec-head h2 { font-size: clamp(2rem, 4vw, 2.9rem); margin: 10px 0 12px; }
+  .sec-head p { color: var(--muted); max-width: 54ch; margin: 0 auto; }
+
+  .filters { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 36px; }
+  .chip {
+    padding: 10px 20px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-weight: 700; font-size: 0.88rem;
+    transition: transform 220ms var(--ease-spring), background 200ms, color 200ms;
+  }
+  .chip:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--accent); }
+  .chip.active { background: var(--ink); color: #FFF8F0; border-color: var(--ink); animation: pop 280ms var(--ease-spring); }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .menu-grid:has(.item:hover) .item:not(:hover) { opacity: 0.72; transform: scale(0.985); }
+  .item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+    overflow: hidden; display: flex; flex-direction: column;
+    transition: transform 280ms var(--ease-spring), opacity 220ms var(--ease-out), box-shadow 260ms;
+  }
+  .item:hover { transform: translateY(-8px) scale(1.015); box-shadow: var(--shadow); }
+  .item-art {
+    height: 170px; display: grid; place-items: center; font-size: 4.2rem;
+    position: relative; transition: transform 360ms var(--ease-out);
+  }
+  .item:hover .item-art .emoji { transform: scale(1.18) rotate(-6deg); }
+  .emoji { transition: transform 320ms var(--ease-spring); }
+  .badge {
+    position: absolute; top: 12px; left: 12px; font-size: 0.72rem; font-weight: 800;
+    padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.92); color: var(--accent);
+  }
+  .item-body { padding: 20px; display: flex; flex-direction: column; flex: 1; }
+  .item-body h3 { font-size: 1.28rem; margin-bottom: 6px; }
+  .item-body p { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0 0 16px; flex: 1; }
+  .item-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .price { font-size: 1.2rem; font-weight: 800; color: var(--ink); }
+  .add-btn {
+    border: none; border-radius: 999px; padding: 9px 16px;
+    background: var(--cream); color: var(--accent); font-weight: 800; font-size: 0.85rem;
+    transition: transform 200ms var(--ease-spring), background 200ms, color 200ms;
+  }
+  .add-btn:hover { background: var(--accent); color: #fff; transform: scale(1.05); }
+  .add-btn:active { transform: scaleX(1.1) scaleY(0.86); }
+
+  /* Location & Hours */
+  .visit-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: stretch; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 26px; padding: 32px; box-shadow: 0 12px 34px -26px rgba(44,24,16,0.3);
+  }
+  .info-line { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 0.94rem; }
+  .info-line:last-child { border-bottom: none; }
+  .info-line span:first-child { color: var(--muted); font-weight: 600; }
+  .map-box {
+    border-radius: 26px; min-height: 290px; position: relative; overflow: hidden;
+    background:
+      linear-gradient(rgba(200,90,23,0.08) 1px, transparent 1px) 0 0 / 34px 34px,
+      linear-gradient(90deg, rgba(200,90,23,0.08) 1px, transparent 1px) 0 0 / 34px 34px,
+      #F4E6D6;
+    display: grid; place-items: center; border: 1px solid var(--border);
+  }
+  .map-road { position: absolute; background: rgba(255,255,255,0.85); border-radius: 99px; }
+  .r1 { width: 130%; height: 18px; transform: rotate(-14deg); top: 44%; }
+  .r2 { width: 18px; height: 130%; transform: rotate(16deg); left: 48%; }
+  .pin-wrap { position: relative; z-index: 2; text-align: center; }
+  .pin {
+    width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 10px;
+    background: var(--accent); color: #fff; font-size: 1.5rem;
+    display: grid; place-items: center;
+    box-shadow: 0 0 0 12px rgba(200,90,23,0.2), 0 14px 28px -8px rgba(200,90,23,0.55);
+    animation: pulse 2s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(200,90,23,0.45); }
+    100% { box-shadow: 0 0 0 26px rgba(200,90,23,0); }
+  }
+  .map-label { background: #fff; padding: 10px 18px; border-radius: 14px; font-weight: 700; font-size: 0.9rem; box-shadow: var(--shadow); }
+
+  /* Cart Drawer */
+  .drawer-back {
+    position: fixed; inset: 0; background: rgba(27,18,13,0.45); backdrop-filter: blur(4px);
+    z-index: 120; opacity: 0; pointer-events: none; transition: opacity 260ms;
+  }
+  .drawer-back.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100%);
+    background: var(--surface); z-index: 130; padding: 26px;
+    display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform 360ms var(--ease-out);
+    box-shadow: -20px 0 50px -20px rgba(0,0,0,0.25);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .close-btn { border: 1px solid var(--border); background: var(--cream); width: 38px; height: 38px; border-radius: 50%; font-size: 1rem; }
+  .cart-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .c-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--bg); padding: 12px 14px; border-radius: 14px;
+  }
+  .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+  .qty-ctrl button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: #fff; font-weight: 800; }
+  .drawer-foot { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 14px; }
+  .total-line { display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #FFF8F0; padding: 12px 22px; border-radius: 999px;
+    font-weight: 700; font-size: 0.88rem; opacity: 0; pointer-events: none; z-index: 200;
+    transition: opacity 220ms, transform 300ms var(--ease-spring);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 560ms var(--ease-out), transform 560ms var(--ease-spring); }
+  .reveal.in { opacity: 1; transform: none; }
+  @keyframes pop { 0% { transform: scale(0.9); } 55% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+  footer { text-align: center; padding: 36px 0 80px; color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--border); }
+
+  @media (max-width: 900px) {
+    .hero, .visit-grid { grid-template-columns: 1fr; }
+    .menu-grid { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 560px) {
+    .menu-grid { grid-template-columns: 1fr; }
+    .demo-bar { left: 12px; right: 12px; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="particles" id="particles" aria-hidden="true"></div>
+
+<header>
+  <div class="nav">
+    <a class="logo" href="#">
+      <span class="logo-badge">🥐</span>
+      <span class="serif">Khan Bakery</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#menu">Menu</a>
+      <a href="#visit">Visit Us</a>
+    </nav>
+    <button class="cart-btn" id="openCart">
+      🛒 Order <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div>
+      <span class="pill">✨ Freshly Baked Since 1998</span>
+      <h1>Warm ovens, handcrafted <em>happiness</em> every morning.</h1>
+      <p>Custom celebration cakes, flaky croissants, and artisan sourdough — baked fresh daily and delivered via WhatsApp in under 45 minutes.</p>
+      <div class="cta-row">
+        <a href="#menu" class="btn btn-primary">Explore Menu →</a>
+        <a href="#visit" class="btn">Find Our Bakery</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="float-tag t1">⭐ 4.9 Rating (840+)</div>
+      <div class="cake-plate">🎂</div>
+      <div class="float-tag t2">🚚 Same-Day Delivery</div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Custom Birthday Cakes</span><span>•</span><span>Butter Croissants</span><span>•</span><span>Eggless Options</span><span>•</span><span>WhatsApp Ordering</span><span>•</span><span>Artisan Sourdough</span><span>•</span>
+      <span>Custom Birthday Cakes</span><span>•</span><span>Butter Croissants</span><span>•</span><span>Eggless Options</span><span>•</span><span>WhatsApp Ordering</span><span>•</span><span>Artisan Sourdough</span><span>•</span>
+    </div>
+  </div>
+
+  <section id="menu" class="wrap">
+    <div class="sec-head reveal">
+      <span class="pill">Our Menu</span>
+      <h2>Fresh from the oven</h2>
+      <p>Tap any item to add it to your WhatsApp order bag — no signup needed.</p>
+    </div>
+    <div class="filters" id="filters">
+      <button class="chip active" data-cat="all">All Bakes</button>
+      <button class="chip" data-cat="cakes">Cakes</button>
+      <button class="chip" data-cat="pastries">Pastries</button>
+      <button class="chip" data-cat="breads">Breads</button>
+    </div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </section>
+
+  <section id="visit" class="wrap">
+    <div class="sec-head reveal">
+      <span class="pill">Visit Us</span>
+      <h2>Come smell the magic</h2>
+    </div>
+    <div class="visit-grid reveal">
+      <div class="card">
+        <h3 style="font-size:1.7rem;margin-bottom:14px">Store Details</h3>
+        <div class="info-line"><span>Address</span><span>24, Linking Road, Bandra West</span></div>
+        <div class="info-line"><span>Hours</span><span>Daily · 7:30 AM – 10:30 PM</span></div>
+        <div class="info-line"><span>Custom Orders</span><span>24 hrs notice (eggless available)</span></div>
+        <div class="info-line"><span>Phone</span><span>+91 98765 43210</span></div>
+        <div style="margin-top:22px">
+          <button class="btn btn-wa" style="width:100%" onclick="sendWhatsApp()">Order Directly on WhatsApp</button>
+        </div>
+      </div>
+      <div class="map-box" aria-label="Store location map preview">
+        <div class="map-road r1"></div>
+        <div class="map-road r2"></div>
+        <div class="pin-wrap">
+          <div class="pin">📍</div>
+          <div class="map-label">Khan Bakery · Bandra West</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 Khan Bakery · Demo built by PixelForge</div>
+</footer>
+
+<div class="drawer-back" id="drawerBack"></div>
+<aside class="drawer" id="drawer" aria-label="Order cart">
+  <div class="drawer-head">
+    <h3 class="serif" style="font-size:1.6rem">Your Bag</h3>
+    <button class="close-btn" id="closeCart" aria-label="Close">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="drawer-foot">
+    <div class="total-line"><span>Total</span><span id="cartTotal">₹0</span></div>
+    <button class="btn btn-wa" style="width:100%" onclick="sendWhatsApp()">Send Order via WhatsApp</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast">Added to bag!</div>
+
+<div class="demo-bar">
+  <span>Live Demo · Khan Bakery</span>
+  <a href="../work.html">← Back to Work</a>
+  <a href="../order.html">Order Similar Site</a>
+</div>
+
+<script>
+  const ITEMS = [
+    { id: 1, name: 'Belgian Truffle Cake', cat: 'cakes', price: 899, emoji: '🎂', bg: '#F8DFC9', badge: 'Bestseller', desc: 'Rich 70% dark chocolate ganache layered on moist cocoa sponge (500g).' },
+    { id: 2, name: 'Butter Croissant', cat: 'pastries', price: 149, emoji: '🥐', bg: '#FCEAD2', badge: 'Fresh Hot', desc: '27 flaky laminated layers baked golden with French cultured butter.' },
+    { id: 3, name: 'Red Velvet Cream', cat: 'cakes', price: 799, emoji: '🍰', bg: '#F9D8D8', badge: 'Eggless', desc: 'Velvety cocoa crumb frosted with tangy whipped cream cheese.' },
+    { id: 4, name: 'Artisan Sourdough', cat: 'breads', price: 249, emoji: '🍞', bg: '#EFE0CE', badge: '36h Ferment', desc: 'Crusty naturally leavened country loaf with soft airy crumb.' },
+    { id: 5, name: 'Pistachio Baklava Box', cat: 'pastries', price: 449, emoji: '🥧', bg: '#E3ECD9', badge: 'Gift Box', desc: 'Crispy phyllo sheets drizzled with orange blossom honey (6 pcs).' },
+    { id: 6, name: 'Garlic Herb Focaccia', cat: 'breads', price: 219, emoji: '🥖', bg: '#F2E7D0', badge: 'Chef Pick', desc: 'Olive oil-soaked flatbread topped with rosemary & roasted garlic.' },
+  ];
+
+  const cart = new Map();
+  let activeCat = 'all';
+
+  // Ambient crumbs
+  const pBox = document.getElementById('particles');
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement('span');
+    s.className = 'crumb';
+    const sz = 10 + Math.random() * 24;
+    s.style.width = s.style.height = sz + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.animationDuration = (11 + Math.random() * 14) + 's';
+    s.style.animationDelay = (-Math.random() * 14) + 's';
+    pBox.appendChild(s);
+  }
+
+  function renderMenu() {
+    const list = activeCat === 'all' ? ITEMS : ITEMS.filter(x => x.cat === activeCat);
+    document.getElementById('menuGrid').innerHTML = list.map(i => `
+      <article class="item">
+        <div class="item-art" style="background:${i.bg}">
+          <span class="badge">${i.badge}</span>
+          <span class="emoji">${i.emoji}</span>
+        </div>
+        <div class="item-body">
+          <h3>${i.name}</h3>
+          <p>${i.desc}</p>
+          <div class="item-foot">
+            <span class="price">₹${i.price}</span>
+            <button class="add-btn" onclick="addItem(${i.id})">+ Add</button>
+          </div>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._id);
+    t._id = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  window.addItem = (id) => {
+    cart.set(id, (cart.get(id) || 0) + 1);
+    updateCart();
+    const c = document.getElementById('cartCount');
+    c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+    const item = ITEMS.find(x => x.id === id);
+    toast(`${item.emoji} Added ${item.name}`);
+  };
+
+  window.changeQty = (id, delta) => {
+    const next = (cart.get(id) || 0) + delta;
+    if (next <= 0) cart.delete(id); else cart.set(id, next);
+    updateCart();
+  };
+
+  function updateCart() {
+    let count = 0, total = 0;
+    const rows = [];
+    cart.forEach((qty, id) => {
+      const it = ITEMS.find(x => x.id === id);
+      count += qty; total += it.price * qty;
+      rows.push(`
+        <div class="c-row">
+          <div><b>${it.emoji} ${it.name}</b><div style="font-size:.82rem;color:var(--muted)">₹${it.price} each</div></div>
+          <div class="qty-ctrl">
+            <button onclick="changeQty(${id}, -1)">−</button>
+            <span>${qty}</span>
+            <button onclick="changeQty(${id}, 1)">+</button>
+          </div>
+        </div>`);
+    });
+    document.getElementById('cartCount').textContent = count;
+    document.getElementById('cartTotal').textContent = '₹' + total.toLocaleString('en-IN');
+    document.getElementById('cartItems').innerHTML = rows.length
+      ? rows.join('')
+      : `<p style="color:var(--muted);text-align:center;margin-top:40px">Your bag is empty. Add fresh bakes from the menu!</p>`;
+  }
+
+  window.sendWhatsApp = () => {
+    if (!cart.size) { toast('Add at least 1 item first!'); openDrawer(); return; }
+    const lines = ['Hi Khan Bakery! I would like to order:'];
+    let total = 0;
+    cart.forEach((qty, id) => {
+      const it = ITEMS.find(x => x.id === id);
+      total += it.price * qty;
+      lines.push(`• ${qty}x ${it.name} (₹${it.price * qty})`);
+    });
+    lines.push(`\nTotal: ₹${total}`);
+    window.open('https://wa.me/919263602455?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener,noreferrer');
+  };
+
+  function openDrawer() {
+    document.getElementById('drawer').classList.add('open');
+    document.getElementById('drawerBack').classList.add('open');
+  }
+  function closeDrawer() {
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('drawerBack').classList.remove('open');
+  }
+  document.getElementById('openCart').addEventListener('click', openDrawer);
+  document.getElementById('closeCart').addEventListener('click', closeDrawer);
+  document.getElementById('drawerBack').addEventListener('click', closeDrawer);
+
+  document.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCat = btn.dataset.cat;
+      renderMenu();
+    });
+  });
+
+  const io = new IntersectionObserver((ents) => {
+    ents.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  renderMenu();
+  updateCart();
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dev Mehta — Freelance Full-Stack Developer (Live Demo)</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070A0F;
+    --surface: #0E141D;
+    --surface-2: #151E2B;
+    --ink: #E6EDF5;
+    --muted: #8494AB;
+    --green: #10B981;
+    --cyan: #22D3EE;
+    --border: rgba(230, 237, 245, 0.09);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(600px 300px at 80% 0%, rgba(34,211,238,0.09), transparent 70%),
+      radial-gradient(500px 300px at 10% 10%, rgba(16,185,129,0.09), transparent 70%);
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+
+  .demo-bar {
+    position: fixed; left: 16px; bottom: 16px; z-index: 90;
+    display: flex; align-items: center; gap: 10px;
+    background: #101824; color: var(--ink); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    box-shadow: 0 12px 30px -10px rgba(0,0,0,0.65);
+  }
+  .demo-bar a { color: var(--cyan); text-decoration: underline; }
+
+  .wrap { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px); background: rgba(7, 10, 15, 0.78);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { height: 68px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1rem; color: var(--green); }
+  .brand span { color: var(--ink); }
+  .nav-links { display: flex; gap: 22px; font-size: 0.9rem; color: var(--muted); }
+  .nav-links a:hover { color: var(--cyan); }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 0.76rem; padding: 6px 12px; border-radius: 999px;
+    background: rgba(16,185,129,0.12); color: var(--green); border: 1px solid rgba(16,185,129,0.3);
+  }
+  .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.7); } 100% { box-shadow: 0 0 0 10px rgba(16,185,129,0); } }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center; padding: 68px 0 48px; }
+  .hero h1 { font-size: clamp(2.5rem, 5.2vw, 4.1rem); line-height: 1.06; margin: 16px 0; }
+  .grad { background: linear-gradient(90deg, var(--green), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { color: var(--muted); font-size: 1.04rem; line-height: 1.65; max-width: 50ch; margin: 0 0 26px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    padding: 12px 22px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 0.92rem;
+    transition: transform 220ms var(--ease-spring), border-color 200ms, box-shadow 220ms;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: var(--cyan); }
+  .btn:active { transform: scaleX(1.05) scaleY(0.92); }
+  .btn-primary {
+    background: linear-gradient(120deg, var(--green), var(--cyan)); color: #051013; border: none; font-weight: 700;
+    box-shadow: 0 14px 30px -12px rgba(16,185,129,0.55);
+  }
+
+  /* Terminal */
+  .term {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 28px 60px -24px rgba(0,0,0,0.8);
+  }
+  .term-top { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .t-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .term-body { padding: 20px; font-size: 0.84rem; line-height: 1.75; min-height: 220px; color: #C6D3E3; white-space: pre-wrap; }
+  .cursor { display: inline-block; width: 8px; height: 15px; background: var(--green); vertical-align: middle; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Sections */
+  section { padding: 52px 0; }
+  .sec-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .sec-title h2 { font-size: 1.8rem; margin: 0; }
+
+  /* GitHub Heatmap Card */
+  .heat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px;
+    position: relative;
+  }
+  .heat-grid { display: grid; grid-template-columns: repeat(26, 1fr); gap: 5px; margin-top: 16px; }
+  .cell {
+    aspect-ratio: 1 / 1; border-radius: 4px; background: #161F2D;
+    transition: transform 180ms var(--ease-spring), outline 120ms;
+    cursor: pointer;
+  }
+  .cell[data-l="1"] { background: #0E4429; }
+  .cell[data-l="2"] { background: #006D32; }
+  .cell[data-l="3"] { background: #10B981; }
+  .cell[data-l="4"] { background: #22D3EE; }
+  .cell:hover { transform: scale(1.45); z-index: 5; outline: 2px solid #fff; }
+  .heat-tip { margin-top: 12px; font-size: 0.82rem; color: var(--muted); min-height: 20px; }
+
+  /* Activity + Filter */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fbtn {
+    padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+    transition: 200ms var(--ease-spring);
+  }
+  .fbtn.active { background: var(--green); color: #051013; border-color: transparent; }
+  .feed { display: grid; gap: 10px; }
+  .feed-row {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    transition: transform 220ms var(--ease-spring), border-color 200ms;
+  }
+  .feed-row:hover { transform: translateX(6px); border-color: rgba(34,211,238,0.4); }
+  .tag { font-size: 0.72rem; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--cyan); font-weight: 600; }
+
+  /* Blog cards with spotlight */
+  .blog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .b-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px;
+    position: relative; overflow: hidden; cursor: pointer;
+    transition: transform 260ms var(--ease-spring), border-color 220ms;
+  }
+  .b-card::before {
+    content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 250ms; pointer-events: none;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(34,211,238,0.16), transparent 60%);
+  }
+  .b-card:hover { transform: translateY(-6px); border-color: rgba(34,211,238,0.45); }
+  .b-card:hover::before { opacity: 1; }
+  .b-card small { color: var(--green); font-weight: 700; font-size: 0.76rem; }
+  .b-card h3 { font-size: 1.18rem; margin: 8px 0; }
+  .b-card p { color: var(--muted); font-size: 0.88rem; margin: 0; line-height: 1.55; }
+
+  /* Reader drawer */
+  .drawer-back { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); opacity: 0; pointer-events: none; transition: opacity 220ms; z-index: 120; }
+  .drawer-back.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(500px, 100%);
+    background: var(--surface); border-left: 1px solid var(--border); padding: 30px; z-index: 130;
+    transform: translateX(100%); transition: transform 360ms var(--ease-out); overflow-y: auto;
+  }
+  .drawer.open { transform: translateX(0); }
+
+  footer { text-align: center; padding: 36px 0 80px; color: var(--muted); font-size: 0.84rem; border-top: 1px solid var(--border); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .blog-grid { grid-template-columns: 1fr; }
+    .heat-grid { grid-template-columns: repeat(13, 1fr); }
+    .nav-links { display: none; }
+    .demo-bar { left: 12px; right: 12px; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#">&gt;_ <span>dev.mehta</span></a>
+    <nav class="nav-links">
+      <a href="#github">GitHub</a>
+      <a href="#blog">Blog</a>
+    </nav>
+    <span class="live-pill"><span class="pulse"></span> Available for Hire</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="mono" style="color:var(--green);font-size:0.86rem">// Next.js · TypeScript · Tailwind · Edge APIs</span>
+      <h1>Shipping fast, scalable <span class="grad">web products</span> for startups.</h1>
+      <p>Freelance full-stack engineer with 5+ years turning rough specs into high-converting SaaS apps, dashboards, and blazing-fast marketing sites.</p>
+      <div class="btn-row">
+        <a href="#github" class="btn btn-primary">Explore GitHub Feed</a>
+        <a href="#blog" class="btn">Read Tech Blog →</a>
+      </div>
+    </div>
+    <div class="term">
+      <div class="term-top">
+        <span class="t-dot" style="background:#FF5F56"></span>
+        <span class="t-dot" style="background:#FFBD2E"></span>
+        <span class="t-dot" style="background:#27C93F"></span>
+        <span class="mono" style="margin-left:8px;font-size:0.75rem;color:var(--muted)">dev@mehta ~ zsh</span>
+      </div>
+      <div class="term-body mono" id="termOut"></div>
+    </div>
+  </section>
+
+  <section id="github">
+    <div class="sec-title">
+      <h2>Live GitHub Activity</h2>
+      <div class="filters" id="feedFilters">
+        <button class="fbtn active" data-t="all">All</button>
+        <button class="fbtn" data-t="commit">Commits</button>
+        <button class="fbtn" data-t="pr">PRs</button>
+        <button class="fbtn" data-t="release">Releases</button>
+      </div>
+    </div>
+
+    <div class="heat-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <b class="mono" style="font-size:0.9rem">1,428 contributions in the last 6 months</b>
+        <span style="font-size:0.78rem;color:var(--muted)">Hover any square to inspect</span>
+      </div>
+      <div class="heat-grid" id="heatGrid"></div>
+      <div class="heat-tip mono" id="heatTip">Move cursor over a contribution square...</div>
+    </div>
+
+    <div class="feed" id="feedList" style="margin-top:18px"></div>
+  </section>
+
+  <section id="blog">
+    <div class="sec-title">
+      <h2>Engineering Notes</h2>
+      <span style="color:var(--muted);font-size:0.86rem">Click any article to read</span>
+    </div>
+    <div class="blog-grid" id="blogGrid"></div>
+  </section>
+</main>
+
+<footer>© 2026 Dev Mehta · Demo built by PixelForge</footer>
+
+<div class="drawer-back" id="dBack"></div>
+<aside class="drawer" id="drawer">
+  <button class="btn" id="dClose" style="float:right;padding:6px 14px">✕ Close</button>
+  <span class="mono" id="dMeta" style="color:var(--green);font-size:0.8rem"></span>
+  <h2 id="dTitle" style="margin:10px 0 18px;font-size:1.7rem"></h2>
+  <p id="dBody" style="color:var(--muted);line-height:1.78;white-space:pre-line"></p>
+</aside>
+
+<div class="demo-bar">
+  <span>Live Demo · Dev Mehta</span>
+  <a href="../work.html">← Back to Work</a>
+  <a href="../order.html">Order Similar Site</a>
+</div>
+
+<script>
+  // Terminal typewriter
+  const lines = [
+    '$ whoami\n',
+    'Dev Mehta — Full-Stack Freelancer\n\n',
+    '$ npx status --me\n',
+    '✔ 38+ production apps shipped\n',
+    '✔ Avg Lighthouse score: 99/100\n',
+    '✔ Next slot: Open (Q1 2027)\n\n',
+    '$ _'
+  ];
+  const out = document.getElementById('termOut');
+  const full = lines.join('');
+  let idx = 0;
+  function type() {
+    out.textContent = full.slice(0, idx);
+    out.insertAdjacentHTML('beforeend', '<span class="cursor"></span>');
+    if (idx < full.length) {
+      idx++;
+      setTimeout(type, full[idx - 1] === '\n' ? 160 : 28);
+    }
+  }
+  type();
+
+  // Heatmap
+  const heat = document.getElementById('heatGrid');
+  const tip = document.getElementById('heatTip');
+  for (let i = 0; i < 130; i++) {
+    const lvl = [0, 0, 1, 1, 2, 2, 3, 4][Math.floor(Math.random() * 8)];
+    const count = lvl === 0 ? 0 : lvl * 3 + (i % 4);
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.dataset.l = lvl;
+    const d = new Date(Date.now() - (130 - i) * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    c.addEventListener('mouseenter', () => tip.textContent = `${count} commits on ${d}`);
+    heat.appendChild(c);
+  }
+
+  // Activity feed
+  const FEED = [
+    { t: 'commit', repo: 'next-saas-starter', msg: 'feat: add streaming SSR metrics hook', time: '2h ago' },
+    { t: 'pr', repo: 'ui-motion-kit', msg: 'PR #42 merged: GPU spring transitions', time: '6h ago' },
+    { t: 'release', repo: 'edge-rate-guard', msg: 'Released v2.4.0 with Redis fallback', time: '1d ago' },
+    { t: 'commit', repo: 'fin-dash-pro', msg: 'perf: drop bundle size by 34 KB', time: '2d ago' },
+    { t: 'pr', repo: 'pixelforge-demos', msg: 'PR #18 merged: dark heatmap tooltips', time: '3d ago' },
+  ];
+  function renderFeed(filter = 'all') {
+    const list = filter === 'all' ? FEED : FEED.filter(x => x.t === filter);
+    document.getElementById('feedList').innerHTML = list.map(item => `
+      <div class="feed-row">
+        <div>
+          <span class="tag mono">${item.t.toUpperCase()}</span>
+          <b style="margin-left:10px">${item.repo}</b>
+          <span style="color:var(--muted);margin-left:8px;font-size:0.9rem">${item.msg}</span>
+        </div>
+        <span class="mono" style="font-size:0.78rem;color:var(--muted)">${item.time}</span>
+      </div>`).join('');
+  }
+  document.querySelectorAll('.fbtn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.fbtn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderFeed(b.dataset.t);
+    });
+  });
+  renderFeed();
+
+  // Blog cards + spotlight
+  const POSTS = [
+    {
+      date: 'Dec 2026 · 5 min read',
+      title: 'Zero-Layout-Shift Animations in CSS',
+      excerpt: 'Why transform and opacity beat top/left every single time for 60fps UI polish.',
+      body: 'Most sluggish interfaces animate properties that force browser layout recalculation (width, height, top, left).\n\nBy animating exclusively GPU-composited properties — transform and opacity — even mid-range phones render smooth 60fps spring transitions.\n\nPair this with prefers-reduced-motion media queries so accessibility is never an afterthought.'
+    },
+    {
+      date: 'Nov 2026 · 7 min read',
+      title: 'Shipping Next.js Dashboards Under 100 KB',
+      excerpt: 'How route-level code splitting and smart caching slash Time to Interactive.',
+      body: 'Dashboards balloon quickly when every chart library ships in the main bundle.\n\nDeferring heavy widgets until scrolled into view, replacing oversized icon packs with inline SVGs, and caching read-heavy API queries cut our first load JS from 340 KB down to 92 KB.'
+    },
+    {
+      date: 'Oct 2026 · 4 min read',
+      title: 'Hardening Client-Side Supabase Apps',
+      excerpt: 'Strict RLS policies, safe filter sanitization, and rotating leaked tokens early.',
+      body: 'Your public anon key is visible to every visitor — security lives in Postgres Row Level Security.\n\nAlways default user roles to lowest privilege, enforce WITH CHECK on INSERT/UPDATE, and keep private API tokens inside Vault or server-side Edge Functions.'
+    }
+  ];
+  const bg = document.getElementById('blogGrid');
+  bg.innerHTML = POSTS.map((p, i) => `
+    <article class="b-card" data-i="${i}">
+      <small class="mono">${p.date}</small>
+      <h3>${p.title}</h3>
+      <p>${p.excerpt}</p>
+    </article>`).join('');
+
+  bg.querySelectorAll('.b-card').forEach(card => {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+    card.addEventListener('click', () => {
+      const p = POSTS[card.dataset.i];
+      document.getElementById('dMeta').textContent = p.date;
+      document.getElementById('dTitle').textContent = p.title;
+      document.getElementById('dBody').textContent = p.body;
+      document.getElementById('drawer').classList.add('open');
+      document.getElementById('dBack').classList.add('open');
+    });
+  });
+
+  const closeD = () => {
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('dBack').classList.remove('open');
+  };
+  document.getElementById('dClose').addEventListener('click', closeD);
+  document.getElementById('dBack').addEventListener('click', closeD);
+</script>
+</body>
+</html>

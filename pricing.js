@@ -1,6 +1,6 @@
 // pricing.js - full plan grid + live add-on calculator.
-import { boot, $, $$, esc } from './common.js';
-import { money } from './config.js';
+import { boot, $, $$, esc } from './common.js?v=12';
+import { money, halfSplit } from './config.js';
 import { getPlans, getAddons } from './supabase-client.js';
 import { skeleton, initReveal } from './lazy.js';
 
@@ -29,7 +29,7 @@ async function renderPlans() {
   chosenPlan = plans.find(p => p.slug === preSlug) || plans.find(p => p.is_popular) || plans[0];
 
   grid.innerHTML = plans.map((p, i) => {
-    const half = Math.round((p.price || 0) / 2);
+    const split = halfSplit(p.price || 0);
     const on = p.slug === chosenPlan.slug;
     return `<label class="card plan plan-select reveal${on ? ' is-chosen' : ''}${p.is_popular ? ' popular' : ''}" data-d="${i + 1}">
       <input type="radio" name="plan" value="${esc(p.slug)}" ${on ? 'checked' : ''}>
@@ -40,7 +40,7 @@ async function renderPlans() {
         ${p.old_price ? `<span class="old">${money(p.old_price)}</span>` : ''}
       </div>
       <p class="meta">${p.pages ? esc(p.pages) + ' pages · ' : ''}${p.delivery_days ? esc(p.delivery_days) + ' days delivery' : ''}</p>
-      <div class="split">${money(half)} after demo · ${money((p.price || 0) - half)} at hosting</div>
+      <div class="split">${money(split.first)} after demo · ${money(split.second)} at hosting</div>
       <ul>${(p.features || []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     </label>`;
   }).join('');
@@ -93,14 +93,14 @@ function updateSummary() {
   const addonItems = addons.filter(a => chosenAddons.has(a.id));
   const addonTotal = addonItems.reduce((s, a) => s + (a.price || 0), 0);
   const total = (chosenPlan.price || 0) + addonTotal;
-  const half = Math.round(total / 2);
+  const split = halfSplit(total);
 
   $('#sumPlanName').textContent = chosenPlan.name;
   $('#sumPlanPrice').textContent = money(chosenPlan.price);
   $('#sumAddons').innerHTML = addonItems.map(a =>
     `<div class="sum-row"><span>${esc(a.name)}</span><span>+${money(a.price)}</span></div>`).join('');
   $('#sumTotal').textContent = money(total);
-  $('#sumSplit').textContent = `${money(half)} after demo · ${money(total - half)} at hosting`;
+  $('#sumSplit').textContent = `${money(split.first)} after demo · ${money(split.second)} at hosting`;
 
   const params = new URLSearchParams();
   params.set('plan', chosenPlan.slug);

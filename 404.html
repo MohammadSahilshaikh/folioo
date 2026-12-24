@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page Not Found - PixelForge</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#E2E8F0">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #E2E8F0;
+    --surface: #FFFFFF;
+    --text: #0F172A;
+    --muted: #475569;
+    --accent: #2563EB;
+    --border: rgba(15,23,42,0.12);
+    --f-display: 'Space Grotesk', system-ui, sans-serif;
+    --f-body: 'Inter', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--f-body);
+  }
+  .card {
+    width: min(520px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px 28px;
+    text-align: center;
+    box-shadow: 0 18px 40px -24px rgba(15,23,42,0.35);
+  }
+  .code {
+    font-family: var(--f-display);
+    font-size: clamp(3rem, 10vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--accent);
+    margin: 0 0 12px;
+  }
+  h1 {
+    font-family: var(--f-display);
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    margin: 0 0 10px;
+  }
+  p {
+    color: var(--muted);
+    margin: 0 0 24px;
+    line-height: 1.6;
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: #FFFFFF;
+  }
+  a.btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <p class="code">404</p>
+    <h1>Page not found</h1>
+    <p>The page you are looking for might have been moved, renamed, or does not exist.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="index.html">Go to Home</a>
+      <a class="btn" href="work.html">View Live Demos</a>
+      <a class="btn" href="contact.html">Contact Us</a>
+    </div>
+  </main>
+</body>
+</html>

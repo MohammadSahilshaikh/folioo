@@ -1,5 +1,5 @@
 // content.js — homepage FAQ + "why us" cards (site_content table) + social links (settings table).
-import { guard, $, $$, esc, toast } from './shell.js';
+import { guard, $, $$, esc, toast } from './shell.js?v=5';
 import { adminGetAllContent, adminSetContent, adminGetAllSettings, adminSetSetting } from './supabase-client.js';
 
 const profile = await guard('Content & Settings');

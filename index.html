@@ -4,13 +4,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PixelForge - Get your portfolio website. See the demo first, pay later.</title>
-<meta name="description" content="We build your portfolio or business website. 50% payment after seeing the demo, 50% at hosting. Zero advance.">
+<title>PixelForge — Portfolio Websites | Demo First, Pay Later</title>
+<meta name="description" content="Get a custom portfolio or business website in 3–5 days with zero advance. Explore your live demo first, pay 50% after approval and 50% at hosting.">
 <meta name="theme-color" content="#0A0A0F">
 <link rel="canonical" href="https://your-domain.com/">
-<meta property="og:title" content="PixelForge - See the demo first, pay later">
-<meta property="og:description" content="Portfolio websites 3–5 days me. Pehle demo dekhiye, phir payment.">
+<meta property="og:title" content="PixelForge — Portfolio Websites | Demo First, Pay Later">
+<meta property="og:description" content="Custom portfolio and business websites in 3–5 days. See the live demo first, pay only after you approve it.">
+<meta property="og:url" content="https://your-domain.com/">
+<meta property="og:image" content="https://your-domain.com/assets/og-image.jpg">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -450,7 +453,9 @@ p{margin:0 0 1rem;font-weight:400}
 }
 
 </style>
-  <link rel="stylesheet" href="assets/navbar.css?v=2">
+  <link rel="stylesheet" href="assets/navbar.css?v=7">
+  <link rel="stylesheet" href="assets/motion.css?v=17">
+  <link rel="stylesheet" href="assets/home-polish.css?v=1">
 </head>
 
 <body>
@@ -461,61 +466,67 @@ p{margin:0 0 1rem;font-weight:400}
   <!-- ============ HERO ============ -->
   <section class="hero">
     <div class="wrap">
-      <span class="chip reveal">Zero advance - see the demo first</span>
-      <h1 class="reveal" data-d="1">
-        Your website, built right.<br>
-        Pay only after you <span class="grad">approve</span> it.
-      </h1>
-      <p class="hero-sub reveal" data-d="2">
-        We build a fully working live demo of your website first. Open it on your phone and explore it.
-        Pay only if you love it.
-      </p>
-      <div class="hero-cta reveal" data-d="3">
-        <a class="btn btn-primary btn-lg" href="order.html">Start your site</a>
-        <a class="btn btn-lg" href="work.html">View live demos</a>
-      </div>
-      <div class="hero-facts reveal" data-d="3">
-        <span class="fact"><b data-count="120" data-suffix="+">0</b> sites delivered</span>
-        <span class="fact"><b data-count="4.9" data-suffix="/5">0</b> rating</span>
-        <span class="fact"><b>3–5 days</b> delivery</span>
+      <div class="hero-copy">
+        <span class="chip reveal">Zero advance — see the demo first</span>
+        <h1 class="reveal" data-d="1">
+          Your website, built right.<br>
+          Pay only after you <span class="grad">approve</span> it.
+        </h1>
+        <p class="hero-sub reveal" data-d="2">
+          We build your working live demo first. Explore it on your phone — pay only if you love it.
+        </p>
+        <div class="hero-cta reveal" data-d="3">
+          <a class="btn btn-primary btn-lg" href="order.html">Start your site</a>
+          <a class="btn btn-lg" href="work.html">View live demos</a>
+        </div>
+        <div class="hero-facts reveal" data-d="3">
+          <span class="fact"><b data-count="120" data-suffix="+">0</b> sites delivered</span>
+          <span class="fact"><b data-count="4.9" data-suffix="/5">0</b> rating</span>
+          <span class="fact"><b>3–5 days</b> delivery</span>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ============ 50/50 OFFER ============ -->
-  <section class="section">
+  <!-- ============ COMPACT 50/50 PAYMENT TIMELINE ============ -->
+  <section class="section offer-sec">
     <div class="wrap">
-      <div class="offer-box reveal">
-        <h2>Payment in two simple halves</h2>
-        <p class="lede">The biggest fear with online work - you pay, and get nothing.
-          So we tied payment to progress.</p>
+      <div class="offer-strip">
+        <div class="offer-strip-head">
+          <h2>Payment in two simple halves</h2>
+          <p class="lede">Tied to real progress — zero upfront risk.</p>
+        </div>
 
-        <div class="flow">
-          <article class="fstep">
-            <span class="n">1</span>
-            <div class="pay">₹0</div>
-            <h3>When you order</h3>
-            <p>Fill the form. Not a single rupee upfront.</p>
+        <div class="flow-compact">
+          <article class="fstep-c">
+            <span class="fc-badge">1</span>
+            <div class="fc-body">
+              <div class="fc-pay">₹0 <small>Order</small></div>
+              <p>No advance needed</p>
+            </div>
           </article>
-          <article class="fstep">
-            <span class="n">2</span>
-            <div class="pay">50%</div>
-            <h3>After seeing the demo</h3>
-            <p>You get a live link. Browse it yourself - pay 50% only if you like it.</p>
+          <span class="fc-arrow" aria-hidden="true">→</span>
+          <article class="fstep-c">
+            <span class="fc-badge">2</span>
+            <div class="fc-body">
+              <div class="fc-pay">50% <small>Demo</small></div>
+              <p>Pay after loving demo</p>
+            </div>
           </article>
-          <article class="fstep">
-            <span class="n">3</span>
-            <div class="pay">50%</div>
-            <h3>At hosting</h3>
-            <p>Changes done, you approve - then the remaining 50%.</p>
+          <span class="fc-arrow" aria-hidden="true">→</span>
+          <article class="fstep-c">
+            <span class="fc-badge">3</span>
+            <div class="fc-body">
+              <div class="fc-pay">50% <small>Live</small></div>
+              <p>Pay when hosting goes live</p>
+            </div>
           </article>
         </div>
 
-        <div class="notes">
-          <span>Demo is free</span>
-          <span>No payment if you don't like it</span>
-          <span>Unlimited revisions on demo</span>
-          <span>Zero markup on domain & hosting costs</span>
+        <div class="notes-compact">
+          <span>✓ Free Demo</span>
+          <span>✓ Unlimited Demo Revisions</span>
+          <span>✓ Zero Domain Markup</span>
         </div>
       </div>
     </div>
@@ -529,33 +540,47 @@ p{margin:0 0 1rem;font-weight:400}
       <div class="head reveal" style="text-align:center">
         <div style="display:flex;justify-content:center;margin-bottom:12px"><span class="chip">PORTFOLIO</span></div>
         <h2 style="font-size:2.4rem">Latest Work</h2>
-        <p class="lede">Showcasing my recent projects and creative endeavors</p>
+        <p class="lede" style="margin-inline:auto">Showcasing our recent websites and animated live demos</p>
       </div>
-      <div class="grid g3" id="workGrid"></div>
-      <div class="after" style="text-align:center"><a class="btn btn-primary" style="padding:11px 26px" href="work.html">View All Work &rarr;</a></div>
+      <div class="pf-deck-host" id="workGrid"></div>
+      <div class="after" style="text-align:center;margin-top:20px;"><a class="proj-btn rev-cta-btn" href="work.html"><span>View All Work</span><span class="proj-arr" aria-hidden="true">&rarr;</span></a></div>
     </div>
   </section>
 
   <!-- ============ REVIEWS ============ -->
   <section class="section" id="revSection">
     <div class="wrap">
-      <div class="head reveal">
+      <div class="head reveal rev-head">
+        <div class="rev-eyebrow"><span class="chip">★ VERIFIED REVIEWS</span></div>
         <h2>What our clients say</h2>
-        <p class="lede">All reviews are from real orders.</p>
+        <p class="lede">Real feedback from delivered orders — see why clients trust our zero-advance model.</p>
+        <div class="rev-summary">
+          <span class="rev-sum-stars" aria-hidden="true">★★★★★</span>
+          <b>4.9 / 5</b>
+          <span class="rev-sum-dot">·</span>
+          <span>120+ happy clients</span>
+        </div>
       </div>
-      <div class="rail" id="revRail"></div>
-      <div class="after"><a class="btn" href="reviews.html">Read all reviews</a></div>
+      <div class="pf-deck-host" id="revRail"></div>
+      <div class="after" style="text-align:center;margin-top:22px;">
+        <a class="proj-btn rev-cta-btn" href="reviews.html">
+          <span>Read all reviews</span>
+          <span class="proj-arr" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
     </div>
   </section>
 
   <!-- ============ FAQ ============ -->
-  <section class="section">
+  <section class="section" id="faqSection">
     <div class="wrap">
-      <div class="head reveal">
+      <div class="head reveal faq-head">
+        <div class="faq-eyebrow"><span class="chip">? QUICK ANSWERS</span></div>
         <h2>Frequently asked questions</h2>
-        <p class="lede">Didn't find your answer? Ask us on WhatsApp.</p>
+        <p class="lede">Clear answers about demos, pricing, revisions, and security.</p>
       </div>
-      <div class="faq reveal" data-d="1" id="faqList"></div>
+      <div class="faq faq-modern reveal" data-d="1" id="faqList"></div>
+      <div class="faq-help reveal" data-d="2" id="faqHelp"></div>
     </div>
   </section>
 
@@ -566,8 +591,8 @@ p{margin:0 0 1rem;font-weight:400}
         <h2>Order today, get your demo in 2 days</h2>
         <p class="lede">Nothing to pay right now. Takes just 5 minutes to fill the form.</p>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="order.html">Start your site</a>
-          </div>
+          <a class="btn btn-primary btn-lg" href="order.html">Start your site &rarr;</a>
+        </div>
       </div>
     </div>
   </section>
@@ -575,12 +600,26 @@ p{margin:0 0 1rem;font-weight:400}
 </main>
 
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"ProfessionalService","name":"PixelForge",
-"description":"Portfolio and business website development. 50% payment after demo, 50% on hosting.",
-"areaServed":"IN","priceRange":"₹₹",
-"aggregateRating":{"@type":"AggregateRating","ratingValue":"4.9","reviewCount":"120"}}
+{
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  "name": "PixelForge",
+  "url": "https://your-domain.com/",
+  "image": "https://your-domain.com/assets/og-image.jpg",
+  "description": "Custom portfolio and business website development in India. Zero advance — pay 50% after approving the live demo and 50% at hosting.",
+  "telephone": "+919263602455",
+  "email": "sahilfact549@gmail.com",
+  "openingHours": "Mo-Sa 10:00-21:00",
+  "areaServed": "IN",
+  "priceRange": "₹₹",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "4.9",
+    "reviewCount": "120"
+  }
+}
 </script>
 
-<script type="module" src="./index.js"></script>
+<script type="module" src="./index.js?v=24"></script>
 </body>
 </html>

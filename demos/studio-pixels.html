@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio Pixels — Digital Creative Agency (Live Demo)</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F2EC;
+    --ink: #0F0F12;
+    --muted: #5A5861;
+    --accent: #FF4D2D;
+    --card: #FFFFFF;
+    --border: rgba(15, 15, 18, 0.14);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
+  h1, h2, h3, .syne { font-family: 'Syne', sans-serif; margin: 0; letter-spacing: -0.03em; }
+  a { color: inherit; text-decoration: none; }
+  button, input, textarea, select { font: inherit; }
+
+  .demo-bar {
+    position: fixed; left: 16px; bottom: 16px; z-index: 90;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600; box-shadow: 0 12px 30px -10px rgba(0,0,0,0.45);
+  }
+  .demo-bar a { color: #FF907B; text-decoration: underline; }
+
+  .wrap { width: min(1160px, calc(100% - 32px)); margin: 0 auto; }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(244, 242, 236, 0.86); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { height: 74px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.35rem; display: flex; align-items: center; gap: 8px; }
+  .sq { width: 16px; height: 16px; background: var(--accent); display: inline-block; transition: transform 320ms var(--ease-spring); }
+  .brand:hover .sq { transform: rotate(90deg) scale(1.15); }
+  .nav-links { display: flex; gap: 26px; font-weight: 600; font-size: 0.92rem; }
+  .nav-links a:hover { color: var(--accent); }
+  .btn {
+    padding: 13px 26px; border-radius: 999px; border: 1.5px solid var(--ink);
+    background: var(--ink); color: #fff; font-weight: 700; cursor: pointer;
+    transition: transform 240ms var(--ease-spring), background 200ms, color 200ms;
+  }
+  .btn:hover { background: var(--accent); border-color: var(--accent); transform: translateY(-3px); }
+  .btn:active { transform: scaleX(1.05) scaleY(0.91); }
+  .btn-ghost { background: transparent; color: var(--ink); }
+
+  /* Hero */
+  .hero { padding: 74px 0 54px; }
+  .eyebrow {
+    display: inline-block; padding: 6px 14px; border: 1.5px solid var(--ink);
+    border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .hero h1 { font-size: clamp(2.8rem, 7vw, 5.6rem); line-height: 0.96; margin: 22px 0; }
+  .hero h1 span { color: var(--accent); }
+  .hero-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 28px; margin-top: 26px; }
+  .hero p { color: var(--muted); max-width: 44ch; font-size: 1.06rem; line-height: 1.6; margin: 0; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 52px; border-top: 1px solid var(--border); padding-top: 32px; }
+  .stat b { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 4vw, 3rem); display: block; line-height: 1; }
+  .stat span { color: var(--muted); font-size: 0.88rem; font-weight: 600; }
+
+  /* Ticker */
+  .ticker { background: var(--accent); color: #fff; padding: 16px 0; overflow: hidden; white-space: nowrap; font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 700; text-transform: uppercase; }
+  .ticker-track { display: inline-flex; gap: 44px; animation: slide 20s linear infinite; }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  section { padding: 76px 0; }
+  .sec-h { font-size: clamp(2rem, 4.5vw, 3.2rem); margin-bottom: 32px; }
+
+  /* Services Accordion */
+  .svc-list { border-top: 1.5px solid var(--ink); }
+  .svc { border-bottom: 1.5px solid var(--ink); }
+  .svc-head {
+    width: 100%; background: none; border: none; padding: 24px 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    text-align: left; cursor: pointer;
+    transition: padding 240ms var(--ease-out), color 200ms;
+  }
+  .svc-head:hover { padding-left: 12px; color: var(--accent); }
+  .svc-head h3 { font-size: clamp(1.3rem, 2.8vw, 2rem); }
+  .plus { font-size: 1.8rem; font-weight: 400; transition: transform 300ms var(--ease-spring); }
+  .svc.open .plus { transform: rotate(45deg); color: var(--accent); }
+  .svc-body { max-height: 0; overflow: hidden; transition: max-height 360ms var(--ease-out), padding 360ms var(--ease-out); color: var(--muted); max-width: 68ch; line-height: 1.65; }
+  .svc.open .svc-body { max-height: 180px; padding-bottom: 24px; }
+
+  /* Team with 3D tilt & staging */
+  .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .team-grid:has(.member:hover) .member:not(:hover) { opacity: 0.68; transform: scale(0.98); }
+  .member {
+    background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 28px;
+    transition: transform 240ms var(--ease-out), opacity 220ms, box-shadow 260ms;
+    transform-style: preserve-3d;
+  }
+  .member:hover { box-shadow: 0 26px 50px -24px rgba(15,15,18,0.28); }
+  .m-avatar {
+    height: 160px; border-radius: 18px; margin-bottom: 18px;
+    display: grid; place-items: center; font-family: 'Syne', sans-serif; font-size: 2.8rem; color: #fff;
+  }
+  .member h3 { font-size: 1.35rem; margin-bottom: 4px; }
+  .member p { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+  /* Inquiry form */
+  .inq-box {
+    background: var(--ink); color: #F4F2EC; border-radius: 32px; padding: 48px 40px;
+    display: grid; grid-template-columns: 1fr 1.1fr; gap: 36px; align-items: start;
+  }
+  .inq-box input, .inq-box select, .inq-box textarea {
+    width: 100%; padding: 14px 16px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06);
+    color: #fff; margin-bottom: 14px;
+  }
+  .inq-box select option { color: #0F0F12; }
+  .inq-box .err { border-color: #FF4D2D; animation: shake 320ms var(--ease-out); }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    65% { transform: translateX(6px); }
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: var(--accent); color: #fff; padding: 13px 24px; border-radius: 999px;
+    font-weight: 700; opacity: 0; pointer-events: none; z-index: 200;
+    transition: opacity 220ms, transform 300ms var(--ease-spring);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer { text-align: center; padding: 36px 0 80px; color: var(--muted); font-size: 0.88rem; }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .team-grid, .inq-box { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .inq-box { padding: 32px 24px; }
+    .demo-bar { left: 12px; right: 12px; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#"><span class="sq"></span> Studio Pixels</a>
+    <nav class="nav-links">
+      <a href="#services">Services</a>
+      <a href="#team">Team</a>
+      <a href="#inquire">Start a Project</a>
+    </nav>
+    <a href="#inquire" class="btn" style="padding:10px 20px;font-size:0.86rem">Let's Talk</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <span class="eyebrow">Independent Digital Agency · Mumbai</span>
+    <h1>We design brands &amp; websites people <span>remember.</span></h1>
+    <div class="hero-foot">
+      <p>Strategy, motion-driven web design, and full-stack engineering for ambitious founders ready to stand out online.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <a href="#inquire" class="btn">Start a Project →</a>
+        <a href="#services" class="btn btn-ghost">See Services</a>
+      </div>
+    </div>
+
+    <div class="stats" id="statsRow">
+      <div class="stat"><b data-n="85" data-s="+">0</b><span>Projects Launched</span></div>
+      <div class="stat"><b data-n="4.9" data-s="/5">0</b><span>Client Satisfaction</span></div>
+      <div class="stat"><b data-n="14" data-s="">0</b><span>Design Awards</span></div>
+      <div class="stat"><b data-n="3" data-s="x">0</b><span>Avg Conversion Lift</span></div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>Brand Strategy</span><span>✦</span><span>Motion UI</span><span>✦</span><span>Web Development</span><span>✦</span><span>Growth Systems</span><span>✦</span>
+      <span>Brand Strategy</span><span>✦</span><span>Motion UI</span><span>✦</span><span>Web Development</span><span>✦</span><span>Growth Systems</span><span>✦</span>
+    </div>
+  </div>
+
+  <section id="services" class="wrap">
+    <h2 class="sec-h">What we craft</h2>
+    <div class="svc-list" id="svcList">
+      <div class="svc open">
+        <button class="svc-head"><h3>01 / Brand Identity &amp; Visual Systems</h3><span class="plus">+</span></button>
+        <div class="svc-body">Logo systems, bold typography hierarchies, color tokens, and brand guidelines built to scale smoothly from mobile apps to print campaigns.</div>
+      </div>
+      <div class="svc">
+        <button class="svc-head"><h3>02 / Interactive Web Design &amp; Motion</h3><span class="plus">+</span></button>
+        <div class="svc-body">Award-caliber marketing pages with physics-driven micro-interactions, scroll choreography, and responsive layouts tuned for high conversion.</div>
+      </div>
+      <div class="svc">
+        <button class="svc-head"><h3>03 / Full-Stack Engineering &amp; SEO</h3><span class="plus">+</span></button>
+        <div class="svc-body">Clean, maintainable HTML/CSS/JS, Next.js, and backend APIs engineered for Core Web Vitals, accessibility, and top Google rankings.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="team" class="wrap">
+    <h2 class="sec-h">Meet the makers</h2>
+    <div class="team-grid">
+      <article class="member">
+        <div class="m-avatar" style="background:linear-gradient(135deg,#0F0F12,#343442)">RK</div>
+        <h3>Rohan Kapoor</h3>
+        <p>Creative Director · 9 yrs shaping digital brands</p>
+      </article>
+      <article class="member">
+        <div class="m-avatar" style="background:linear-gradient(135deg,#FF4D2D,#FF8C66)">MS</div>
+        <h3>Meera Shah</h3>
+        <p>Lead Motion Designer · Interactive UI specialist</p>
+      </article>
+      <article class="member">
+        <div class="m-avatar" style="background:linear-gradient(135deg,#1D4ED8,#38BDF8)">AN</div>
+        <h3>Arjun Nair</h3>
+        <p>Head of Engineering · Performance &amp; architecture</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="inquire" class="wrap">
+    <div class="inq-box">
+      <div>
+        <h2 style="font-size:clamp(2rem,4vw,3rem);color:#fff;margin-bottom:14px">Have a bold idea?</h2>
+        <p style="color:rgba(244,242,236,0.72);line-height:1.65">Tell us about your launch timeline and goals. Our producers respond within one business day with a tailored roadmap.</p>
+      </div>
+      <form id="inqForm" novalidate>
+        <input id="fName" type="text" placeholder="Your name">
+        <input id="fEmail" type="email" placeholder="Work email">
+        <select id="fScope">
+          <option value="">Select project scope...</option>
+          <option>Brand Identity</option>
+          <option>Animated Website</option>
+          <option>Full Product Design</option>
+        </select>
+        <textarea id="fMsg" rows="3" placeholder="Briefly describe your project..."></textarea>
+        <button type="submit" class="btn" style="background:var(--accent);border-color:var(--accent);width:100%">Send Inquiry →</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 Studio Pixels · Demo built by PixelForge</footer>
+<div class="toast" id="toast">Inquiry sent! We'll reply within 24h.</div>
+
+<div class="demo-bar">
+  <span>Live Demo · Studio Pixels</span>
+  <a href="../work.html">← Back to Work</a>
+  <a href="../order.html">Order Similar Site</a>
+</div>
+
+<script>
+  // Services accordion
+  document.querySelectorAll('.svc-head').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const parent = btn.parentElement;
+      const wasOpen = parent.classList.contains('open');
+      document.querySelectorAll('.svc').forEach(s => s.classList.remove('open'));
+      if (!wasOpen) parent.classList.add('open');
+    });
+  });
+
+  // Animated counters
+  const cio = new IntersectionObserver((ents) => {
+    ents.forEach(e => {
+      if (!e.isIntersecting) return;
+      document.querySelectorAll('[data-n]').forEach(el => {
+        const target = parseFloat(el.dataset.n);
+        const sfx = el.dataset.s || '';
+        const start = performance.now();
+        function step(now) {
+          const p = Math.min((now - start) / 1100, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = (target % 1 ? (target * eased).toFixed(1) : Math.round(target * eased)) + sfx;
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+      cio.disconnect();
+    });
+  }, { threshold: 0.3 });
+  cio.observe(document.getElementById('statsRow'));
+
+  // 3D tilt team cards
+  document.querySelectorAll('.member').forEach(card => {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(700px) rotateY(${x * 12}deg) rotateX(${-y * 12}deg) translateY(-6px)`;
+    });
+    card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+  });
+
+  // Form validation with shake feedback
+  document.getElementById('inqForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fields = ['fName', 'fEmail', 'fScope', 'fMsg'].map(id => document.getElementById(id));
+    let ok = true;
+    fields.forEach(f => {
+      f.classList.remove('err');
+      const invalid = !f.value.trim() || (f.id === 'fEmail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.value));
+      if (invalid) { void f.offsetWidth; f.classList.add('err'); ok = false; }
+    });
+    if (!ok) return;
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2600);
+    e.target.reset();
+  });
+</script>
+</body>
+</html>

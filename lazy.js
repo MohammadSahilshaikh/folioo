@@ -16,8 +16,21 @@ export function initReveal(selector = '.reveal') {
       en.target.classList.add('is-in');
       io.unobserve(en.target);
     });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+  }, { rootMargin: '0px 0px -2% 0px', threshold: 0.01 });
   els.forEach(e => io.observe(e));
+
+  // Safety fallback: ensure elements in or above the viewport never stay hidden
+  setTimeout(() => {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    els.forEach(e => {
+      if (e.classList.contains('is-in')) return;
+      const r = e.getBoundingClientRect();
+      if (r.top < vh * 1.05) {
+        e.classList.add('is-in');
+        io.unobserve(e);
+      }
+    });
+  }, 800);
 }
 
 /* ---------- 2. Section data lazy-load ----------

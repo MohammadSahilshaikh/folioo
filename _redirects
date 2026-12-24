@@ -1,0 +1,10 @@
+# Block internal/dev files on Netlify & Cloudflare Pages
+/schema.sql          /404.html 404!
+/fixer.py            /404.html 404!
+/run.bat             /404.html 404!
+/package.json        /404.html 404!
+/package-lock.json   /404.html 404!
+/README.md           /404.html 404!
+/LAUNCH_CHECKLIST.md /404.html 404!
+/supabase/*          /404.html 404!
+/.git/*              /404.html 404!

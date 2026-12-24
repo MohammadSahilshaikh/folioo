@@ -1,0 +1,35 @@
+{
+  "cleanUrls": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://checkout.razorpay.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://*.razorpay.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://challenges.cloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.emailjs.com https://esm.sh https://api.razorpay.com https://*.razorpay.com https://challenges.cloudflare.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/(schema\\.sql|fixer\\.py|run\\.bat|package\\.json|package-lock\\.json|README\\.md|LAUNCH_CHECKLIST\\.md)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ],
+  "redirects": [
+    { "source": "/schema.sql", "destination": "/404.html", "permanent": false },
+    { "source": "/fixer.py", "destination": "/404.html", "permanent": false },
+    { "source": "/run.bat", "destination": "/404.html", "permanent": false },
+    { "source": "/package.json", "destination": "/404.html", "permanent": false },
+    { "source": "/package-lock.json", "destination": "/404.html", "permanent": false },
+    { "source": "/README.md", "destination": "/404.html", "permanent": false },
+    { "source": "/LAUNCH_CHECKLIST.md", "destination": "/404.html", "permanent": false },
+    { "source": "/supabase/:path*", "destination": "/404.html", "permanent": false }
+  ]
+}

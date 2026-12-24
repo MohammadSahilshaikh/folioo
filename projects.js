@@ -1,5 +1,5 @@
 // projects.js (admin) — portfolio CRUD with thumbnail upload + compression.
-import { guard, $, $$, esc, toast, confirmModal } from './shell.js';
+import { guard, $, $$, esc, toast, confirmModal } from './shell.js?v=5';
 import { CONFIG } from './config.js';
 import {
   adminListProjects, adminUpsertProject, adminDeleteProject, uploadFile, getPublicUrl,

@@ -15,6 +15,19 @@ export function esc(str = '') {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** URL protocol guard - blocks javascript:, data:, vbscript: in href/src. */
+export function safeUrl(url = '') {
+  const s = String(url).trim();
+  if (!s) return '';
+  if (s.startsWith('/') || s.startsWith('./') || s.startsWith('#')) return s;
+  try {
+    const u = new URL(s, location.origin);
+    return ['https:', 'http:', 'mailto:', 'tel:'].includes(u.protocol) ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+
 export const isEmail = v => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(v).trim());
 export const isPhone = v => /^[0-9]{10}$/.test(String(v).replace(/\D/g, '').slice(-10));
 
@@ -131,9 +144,188 @@ function buildMobileHeader() {
   document.body.prepend(h);
 }
 
+function activeBuddyTab() {
+  const f = currentPage();
+  if (f === 'work.html') return 'work';
+  if (f === 'order.html' || f === 'thank-you.html') return 'start';
+  if (f === 'track.html') return 'track';
+  if (f === 'contact.html') return 'contact';
+  return 'home';
+}
+
+function buddyMarkup(tabName) {
+  return `
+    <div class="pf-buddy-layer" data-tab="${tabName}" aria-hidden="true">
+      <div class="pf-buddy-road"></div>
+      <svg class="pf-buddy-road-tree t1" viewBox="0 0 18 22"><rect x="7.5" y="13" width="3" height="9" rx="1" fill="#78350F"/><circle cx="9" cy="9" r="7" fill="#16A34A"/><circle cx="6.5" cy="7" r="2.2" fill="#4ADE80" opacity="0.6"/></svg>
+      <svg class="pf-buddy-road-tree t2" viewBox="0 0 18 22"><rect x="7.5" y="13" width="3" height="9" rx="1" fill="#78350F"/><circle cx="9" cy="9" r="7" fill="#15803D"/><circle cx="6.5" cy="7" r="2.2" fill="#4ADE80" opacity="0.55"/></svg>
+      <div class="pf-buddy" data-tab="${tabName}">
+        <svg viewBox="0 0 64 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g class="b-body">
+            <!-- Celebration rays (Start) -->
+            <g class="b-rays" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="16" x2="6" y2="10"/>
+              <line x1="52" y1="16" x2="58" y2="10"/>
+              <line x1="18" y1="8" x2="15" y2="2"/>
+              <line x1="46" y1="8" x2="49" y2="2"/>
+            </g>
+
+            <!-- Sitting dangling legs (Home, Work, Start, Contact) -->
+            <g class="b-legs-sit">
+              <g class="b-leg-l">
+                <path d="M27 52 L24 67" stroke="#1E3A5F" stroke-width="7" stroke-linecap="round"/>
+                <ellipse cx="23" cy="69" rx="5.6" ry="3.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.2"/>
+                <path d="M18.5 69.5h8" stroke="#2563EB" stroke-width="1.4" stroke-linecap="round"/>
+              </g>
+              <g class="b-leg-r">
+                <path d="M37 52 L40 67" stroke="#1E3A5F" stroke-width="7" stroke-linecap="round"/>
+                <ellipse cx="41" cy="69" rx="5.6" ry="3.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.2"/>
+                <path d="M36.5 69.5h8" stroke="#2563EB" stroke-width="1.4" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- Walking legs (Track) -->
+            <g class="b-legs-walk">
+              <g class="b-walk-l">
+                <path d="M30 52 L27 65" stroke="#1E3A5F" stroke-width="6.5" stroke-linecap="round"/>
+                <ellipse cx="29" cy="66.5" rx="5.4" ry="3.1" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.2"/>
+              </g>
+              <g class="b-walk-r">
+                <path d="M34 52 L37 65" stroke="#1E3A5F" stroke-width="6.5" stroke-linecap="round"/>
+                <ellipse cx="39" cy="66.5" rx="5.4" ry="3.1" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.2"/>
+              </g>
+            </g>
+
+            <!-- Left Arm -->
+            <g class="b-arm-l">
+              <path d="M22 41 L14 48" stroke="#2563EB" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="13" cy="49" r="3.4" fill="#FBD3B3" stroke="#7C2D12" stroke-width="0.9"/>
+            </g>
+
+            <!-- Right Arm -->
+            <g class="b-arm-r">
+              <path d="M42 41 L50 48" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="51" cy="49" r="3.4" fill="#FBD3B3" stroke="#7C2D12" stroke-width="0.9"/>
+            </g>
+
+            <!-- Hoodie Torso -->
+            <rect x="21" y="37" width="22" height="19" rx="7" fill="#2563EB"/>
+            <rect x="28.5" y="38" width="7" height="17" rx="2" fill="#FFFFFF"/>
+            <path d="M23 39 Q32 45 41 39" stroke="#1D4ED8" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+            <!-- Work: smartphone held in front -->
+            <g class="b-phone-scroll">
+              <rect x="27" y="42" width="10" height="14" rx="2.2" fill="#0F172A" stroke="#38BDF8" stroke-width="1"/>
+              <rect x="29" y="44" width="6" height="9" rx="1" fill="#1E293B"/>
+            </g>
+            <g class="b-scroll-lines" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round">
+              <line x1="41" y1="44" x2="41" y2="51"/>
+              <line x1="44.5" y1="42" x2="44.5" y2="48"/>
+            </g>
+
+            <!-- Head -->
+            <g class="b-head">
+              <!-- Ears -->
+              <circle cx="19" cy="24" r="3.3" fill="#FBD3B3"/>
+              <circle cx="45" cy="24" r="3.3" fill="#FBD3B3"/>
+              <!-- Face -->
+              <circle cx="32" cy="23" r="13.5" fill="#FBD3B3" stroke="#7C2D12" stroke-width="0.8"/>
+              <!-- Cute messy dark hair -->
+              <path d="M18 22 C17 11, 25 6, 33 7 C42 6, 47 12, 46 22 C44 17, 40 15, 36 16 C32 13, 27 14, 23 17 C21 17, 19 19, 18 22 Z" fill="#2A1C15"/>
+              <path d="M26 9 Q32 4 38 9" stroke="#3F2A1F" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+              <!-- Eyebrows -->
+              <path d="M24 18.5 Q26.5 17 29 18.5" stroke="#2A1C15" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+              <path d="M35 18.5 Q37.5 17 40 18.5" stroke="#2A1C15" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+              <!-- Eyes (blinking) -->
+              <g class="b-eyes">
+                <circle cx="27" cy="23.2" r="2.6" fill="#0F172A"/>
+                <circle cx="37" cy="23.2" r="2.6" fill="#0F172A"/>
+                <circle cx="27.8" cy="22.3" r="0.9" fill="#FFFFFF"/>
+                <circle cx="37.8" cy="22.3" r="0.9" fill="#FFFFFF"/>
+              </g>
+              <!-- Rosy cheeks -->
+              <ellipse cx="23.2" cy="27.2" rx="2.3" ry="1.3" fill="#F97316" opacity="0.28"/>
+              <ellipse cx="40.8" cy="27.2" rx="2.3" ry="1.3" fill="#F97316" opacity="0.28"/>
+              <!-- Mouth expressions -->
+              <path class="b-mouth-smile" d="M28.5 29 Q32 32.5 35.5 29" stroke="#7C2D12" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <path class="b-mouth-happy" d="M27.5 28.5 Q32 34.5 36.5 28.5 Z" fill="#9A3412"/>
+              <ellipse class="b-mouth-talk" cx="32" cy="30" rx="2.6" ry="1.9" fill="#9A3412"/>
+
+              <!-- Contact: phone held near ear + sound waves -->
+              <g class="b-phone-call">
+                <rect x="43" y="20" width="6.5" height="12" rx="1.8" fill="#0F172A" stroke="#38BDF8" stroke-width="0.9" transform="rotate(-14 46 26)"/>
+              </g>
+              <g class="b-call-waves" stroke="#0EA5E9" stroke-width="1.8" stroke-linecap="round" fill="none">
+                <path d="M51 20 Q54 24 51 28"/>
+                <path d="M54.5 18 Q59 24 54.5 30"/>
+              </g>
+            </g>
+
+            <!-- Home wave arcs -->
+            <g class="b-wave-lines" stroke="#0EA5E9" stroke-width="1.8" stroke-linecap="round" fill="none">
+              <path d="M5 31 Q2.5 26 5.5 21"/>
+              <path d="M9 30 Q7.2 26 9.5 22.5"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>`;
+}
+
+const BUDDY_LABELS = { home: 'Home', work: 'Work', start: 'Start', track: 'Track', contact: 'Contact' };
+
+function ensureBuddyCss() {
+  if (!$('#pf-buddy-css')) {
+    const css = document.createElement('link');
+    css.id = 'pf-buddy-css';
+    css.rel = 'stylesheet';
+    css.href = 'assets/buddy.css?v=3';
+    document.head.appendChild(css);
+  }
+}
+
+function buddyTabFromHref(href = '') {
+  const h = String(href).toLowerCase();
+  if (h.includes('work')) return 'work';
+  if (h.includes('order')) return 'start';
+  if (h.includes('track')) return 'track';
+  if (h.includes('contact')) return 'contact';
+  return 'home';
+}
+
+function buildDesktopBuddy() {
+  ensureBuddyCss();
+  const tabName = activeBuddyTab();
+  const dock = document.createElement('div');
+  dock.className = 'pf-buddy-dock';
+  dock.dataset.tab = tabName;
+  dock.setAttribute('aria-hidden', 'true');
+  dock.innerHTML =
+    buddyMarkup(tabName) +
+    `<div class="pf-buddy-dock-bar">
+       <span class="pf-buddy-dock-fab">${icon('start', 15)}</span>
+       <span class="pf-buddy-dock-label">${BUDDY_LABELS[tabName] || 'Home'}</span>
+     </div>`;
+  document.body.appendChild(dock);
+
+  document.querySelectorAll('.pf-nav a').forEach(a => {
+    a.addEventListener('pointerdown', () => {
+      const next = buddyTabFromHref(a.getAttribute('href'));
+      dock.dataset.tab = next;
+      dock.querySelector('.pf-buddy-layer')?.setAttribute('data-tab', next);
+      dock.querySelector('.pf-buddy')?.setAttribute('data-tab', next);
+      const lbl = dock.querySelector('.pf-buddy-dock-label');
+      if (lbl) lbl.textContent = BUDDY_LABELS[next] || 'Home';
+    }, { passive: true });
+  });
+}
+
 function buildTabBar() {
+  ensureBuddyCss();
+
   const here = currentPage();
   const startActive = ['order.html', 'track.html', 'thank-you.html'].includes(here);
+  const tabName = activeBuddyTab();
 
   const tab = (p) => {
     const on = p.href === here;
@@ -145,6 +337,7 @@ function buildTabBar() {
   bar.className = 'pf-tabs';
   bar.setAttribute('aria-label', 'Main');
   bar.innerHTML =
+    buddyMarkup(tabName) +
     tab(PAGES[0]) +
     tab(PAGES[1]) +
     `<a href="order.html" class="tab tab-start${startActive ? ' is-active' : ''}" aria-label="Start your site">
@@ -152,43 +345,67 @@ function buildTabBar() {
     tab(PAGES[2]) +
     tab(PAGES[3]);
 
+  // Smooth preview glide when tapping a tab before page transition
+  bar.querySelectorAll('a.tab').forEach(a => {
+    a.addEventListener('pointerdown', () => {
+      const next = buddyTabFromHref(a.getAttribute('href'));
+      bar.querySelector('.pf-buddy-layer')?.setAttribute('data-tab', next);
+      bar.querySelector('.pf-buddy')?.setAttribute('data-tab', next);
+    }, { passive: true });
+  });
+
   document.body.appendChild(bar);
   document.body.classList.add('has-tabs');
 }
 
-/* ================= Footer ================= */
-function buildFooter(socials) {
+/* ================= Footer (only on desktop Home page) ================= */
+function buildFooter(socials, business) {
   if (currentPage() !== 'index.html') return;
+  const email = (business && business.email) ? business.email : CONFIG.EMAIL;
+  const hours = (business && business.hours) ? business.hours : CONFIG.HOURS;
   const s = { ...CONFIG.SOCIALS, ...(socials || {}) };
   const socialHtml = [['whatsapp', waLink()], ...Object.entries(s)]
-    .filter(([k, v]) => v && ICON[k])
+    .filter(([k, v]) => safeUrl(v) && ICON[k])
     .map(([k, v]) =>
-      `<a class="soc" href="${esc(v)}" target="_blank" rel="noopener" aria-label="${k}">${icon(k, 18)}</a>`)
+      `<a class="soc" href="${esc(safeUrl(v))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(k)}">${icon(k, 16)}</a>`)
     .join('');
 
   const f = document.createElement('footer');
   f.className = 'pf-footer';
   f.innerHTML = `
-    <div class="foot-inner">
-      <div class="foot-brand">
-        <a class="brand" href="index.html">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="brand-text">${CONFIG.BRAND}</span></a>
-        <p class="foot-line">Portfolio and business websites. See the demo first, pay later.</p>
-        <div class="socials">${socialHtml}</div>
-      </div>
-      <div class="foot-cols">
-        <div>
-          <h3 class="foot-h">Reach us</h3>
-          <a href="${waLink()}" target="_blank" rel="noopener">WhatsApp</a>
-          <a href="mailto:${CONFIG.EMAIL}">${CONFIG.EMAIL}</a>
-          <span class="foot-muted">${CONFIG.HOURS}</span>
+    <div class="foot-wrap">
+      <div class="foot-grid">
+        <a class="foot-logo" href="index.html" aria-label="${CONFIG.BRAND} home">
+          <svg class="pf-logo-glyph" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="6"/>
+            <rect x="3" y="9" width="6" height="6"/>
+            <rect x="15" y="9" width="6" height="6"/>
+            <rect x="3" y="16" width="6" height="6"/>
+          </svg>
+          <span>${CONFIG.BRAND}</span>
+        </a>
+
+        <div class="foot-right">
+          <nav class="foot-nav" aria-label="Footer">
+            <a href="work.html">Work</a>
+            <a href="pricing.html">Pricing</a>
+            <a href="reviews.html">Reviews</a>
+            <a href="track.html">Track</a>
+            <a href="contact.html">Contact</a>
+          </nav>
+
+          <div class="foot-contact">
+            <a href="mailto:${esc(email)}">${esc(email)}</a>
+            <span class="foot-meta">${esc(hours)}</span>
+            <div class="foot-socials">${socialHtml}</div>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="foot-bottom">
-      <span>© ${new Date().getFullYear()} ${CONFIG.BRAND}</span>
-      <span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span>
+
+      <div class="foot-bottom">
+        <span>© ${new Date().getFullYear()} ${CONFIG.BRAND}. All rights reserved.</span>
+        <span class="foot-legal"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span>
+      </div>
     </div>`;
   document.body.appendChild(f);
 }
@@ -219,14 +436,77 @@ function initOffline() {
   show();
 }
 
+/* ================= Motion: tactile ripple + pulse-to-confirm feedback ================= */
+function initMotion() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.btn, .proj-btn, .fchip, .tab-fab');
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 0.65;
+    const dot = document.createElement('span');
+    dot.className = 'pf-ripple';
+    dot.style.width = dot.style.height = `${size}px`;
+    dot.style.left = `${e.clientX - rect.left}px`;
+    dot.style.top = `${e.clientY - rect.top}px`;
+    el.appendChild(dot);
+    setTimeout(() => dot.remove(), 380);
+
+    // 01. Pulse to confirm (capped <= 360ms)
+    el.classList.remove('pf-pulse-confirm');
+    void el.offsetWidth;
+    el.classList.add('pf-pulse-confirm');
+    setTimeout(() => el.classList.remove('pf-pulse-confirm'), 380);
+  }, { passive: true });
+}
+
+/* ================= Maintenance overlay (controlled from Admin Settings) ================= */
+function applySiteSettings(s) {
+  if (!s) return;
+  if (s.theme && s.theme.animations === 'reduced') {
+    document.documentElement.dataset.motion = 'reduced';
+  } else {
+    delete document.documentElement.dataset.motion;
+  }
+
+  const maint = s.maintenance;
+  const existing = $('#pf-maint');
+  if (maint && maint.enabled) {
+    if (existing) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'pf-maint';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:#E2E8F0;color:#0F172A;text-align:center;';
+    const msg = esc(maint.message || 'We are updating the site. Back in a bit.');
+    const wa = (s.business && s.business.whatsapp)
+      ? 'https://wa.me/' + encodeURIComponent(String(s.business.whatsapp).replace(/\D/g, ''))
+      : waLink();
+    overlay.innerHTML = `
+      <div style="width:min(460px,100%);background:#FFFFFF;border:1px solid rgba(15,23,42,0.12);border-radius:20px;padding:36px 28px;box-shadow:0 20px 50px -24px rgba(15,23,42,0.35);">
+        <h2 style="margin:0 0 10px;font-family:'Space Grotesk',sans-serif;font-size:1.6rem;">${esc(CONFIG.BRAND)} — Updating</h2>
+        <p style="margin:0 0 22px;color:#475569;line-height:1.6;">${msg}</p>
+        <a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">Contact on WhatsApp</a>
+      </div>`;
+    document.body.appendChild(overlay);
+    document.body.style.overflow = 'hidden';
+  } else if (existing) {
+    existing.remove();
+    document.body.style.overflow = '';
+  }
+}
+
 /* ================= Boot ================= */
 export async function boot({ waMessage, chrome = true } = {}) {
+  document.body.dataset.page = currentPage();
   initTheme();
+  initMotion();
 
   if (chrome) {
     const mq = matchMedia('(max-width: 767px)');
+    const hideMobileFooter = mq.matches || currentPage() !== 'index.html';
     if (mq.matches) { buildMobileHeader(); buildTabBar(); }
-    else { buildTopBar(); buildWhatsApp(waMessage); }
+    else { buildTopBar(); buildWhatsApp(waMessage); buildDesktopBuddy(); }
 
     // phone ko landscape/rotate karne pe layout switch
     mq.addEventListener?.('change', () => location.reload());
@@ -234,10 +514,11 @@ export async function boot({ waMessage, chrome = true } = {}) {
     getSettings().then(s => {
       if (s.business && s.business.whatsapp) {
         const floatBtn = $('.wa-float');
-        if (floatBtn) floatBtn.href = 'https://wa.me/' + s.business.whatsapp + '?text=' + encodeURIComponent(waMessage);
+        if (floatBtn) floatBtn.href = 'https://wa.me/' + encodeURIComponent(String(s.business.whatsapp).replace(/\D/g, '')) + '?text=' + encodeURIComponent(waMessage);
       }
-      buildFooter(s.socials);
-    }).catch(() => buildFooter(null));
+      applySiteSettings(s);
+      if (!hideMobileFooter) buildFooter(s.socials, s.business);
+    }).catch(() => { if (!hideMobileFooter) buildFooter(null, null); });
   }
 
   initOffline();

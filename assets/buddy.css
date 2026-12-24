@@ -1,0 +1,402 @@
+/* ==========================================================================
+   PixelForge Tab Bar Mascot ("pf-buddy")
+   Cute blue-hoodie cartoon boy sitting flush on the top edge of .pf-tabs.
+   Pure SVG + GPU CSS animations. Zero click blocking (pointer-events: none).
+   ========================================================================== */
+
+.pf-buddy-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 115;
+}
+
+/* Main seated boy wrapper — bottom edge aligns so hips rest ON the top bar line */
+.pf-buddy {
+  position: absolute;
+  bottom: -22px; /* hips sit flush on the top edge of .pf-tabs; legs dangle over front edge */
+  left: 10%;
+  width: 58px;
+  height: 76px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 5px 8px rgba(15, 23, 42, 0.28));
+  transition: left 340ms cubic-bezier(0.34, 1.56, 0.64, 1), bottom 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: left, transform;
+}
+
+/* Exact horizontal center of each of the 5 equal flex/grid tabs */
+.pf-buddy[data-tab="home"]    { left: 10%; }
+.pf-buddy[data-tab="work"]    { left: 30%; }
+.pf-buddy[data-tab="start"]   { left: 50%; bottom: -15px; } /* perched flush atop the raised + FAB */
+.pf-buddy[data-tab="track"]   { left: 70%; bottom: -4px; } /* walks along the thin animated road strip */
+.pf-buddy[data-tab="contact"] { left: 90%; }
+
+.pf-buddy svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Transform origins for natural articulated limbs */
+.b-body { transform-origin: 32px 50px; }
+.b-head { transform-origin: 32px 34px; }
+.b-arm-l { transform-origin: 22px 41px; }
+.b-arm-r { transform-origin: 42px 41px; }
+.b-leg-l { transform-origin: 27px 54px; }
+.b-leg-r { transform-origin: 37px 54px; }
+.b-eyes { transform-origin: 32px 23px; animation: pf-b-blink 4.2s ease-in-out infinite; }
+
+/* Show/hide state-specific props & expressions */
+.b-mouth-happy,
+.b-mouth-talk,
+.b-wave-lines,
+.b-phone-scroll,
+.b-scroll-lines,
+.b-rays,
+.b-phone-call,
+.b-call-waves,
+.b-legs-walk { opacity: 0; transition: opacity 180ms ease; }
+
+/* Default gentle dangling leg swing on ALL seated tabs */
+.pf-buddy:not([data-tab="track"]) .b-leg-l {
+  animation: pf-b-swing-l 1.9s ease-in-out infinite;
+}
+.pf-buddy:not([data-tab="track"]) .b-leg-r {
+  animation: pf-b-swing-r 1.9s ease-in-out infinite -0.95s;
+}
+.pf-buddy .b-head {
+  animation: pf-b-head-bob 2.8s ease-in-out infinite;
+}
+
+/* ---------- 1. HOME: Comfortable sit, swinging legs + Hi wave every 2.5s ---------- */
+.pf-buddy[data-tab="home"] .b-wave-lines {
+  opacity: 1;
+  animation: pf-b-wave-fx 2.6s ease-in-out infinite;
+}
+.pf-buddy[data-tab="home"] .b-arm-l {
+  animation: pf-b-wave 2.6s ease-in-out infinite;
+}
+.pf-buddy[data-tab="home"] .b-arm-r {
+  transform: rotate(10deg);
+}
+
+/* ---------- 2. WORK: Holding smartphone & thumb scrolling ---------- */
+.pf-buddy[data-tab="work"] .b-phone-scroll { opacity: 1; }
+.pf-buddy[data-tab="work"] .b-scroll-lines {
+  opacity: 1;
+  animation: pf-b-scroll-fx 1.1s ease-in-out infinite;
+}
+.pf-buddy[data-tab="work"] .b-arm-l {
+  transform: translate(3px, -1px) rotate(-52deg);
+}
+.pf-buddy[data-tab="work"] .b-arm-r {
+  transform: translate(-3px, -1px) rotate(52deg);
+  animation: pf-b-thumb 0.9s ease-in-out infinite;
+}
+.pf-buddy[data-tab="work"] .b-head {
+  animation: pf-b-look-down 2.2s ease-in-out infinite;
+}
+
+/* ---------- 3. START (+): Excited dancing celebration perched on + icon ---------- */
+.pf-buddy[data-tab="start"] .b-mouth-smile { opacity: 0; }
+.pf-buddy[data-tab="start"] .b-mouth-happy { opacity: 1; }
+.pf-buddy[data-tab="start"] .b-rays {
+  opacity: 1;
+  transform-origin: 32px 26px;
+  animation: pf-b-rays 0.85s ease-in-out infinite;
+}
+.pf-buddy[data-tab="start"] .b-body {
+  animation: pf-b-dance 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.pf-buddy[data-tab="start"] .b-arm-l {
+  animation: pf-b-cheer-l 0.65s ease-in-out infinite;
+}
+.pf-buddy[data-tab="start"] .b-arm-r {
+  animation: pf-b-cheer-r 0.65s ease-in-out infinite;
+}
+.pf-buddy[data-tab="start"] .b-leg-l {
+  animation: pf-b-swing-l 0.55s ease-in-out infinite;
+}
+.pf-buddy[data-tab="start"] .b-leg-r {
+  animation: pf-b-swing-r 0.55s ease-in-out infinite -0.27s;
+}
+
+/* ---------- 4. TRACK: Travelling walking animation on mini animated road ---------- */
+.pf-buddy-road {
+  display: none;
+  position: absolute;
+  left: 70%;
+  width: 11.2%;
+  transform: translateX(-50%);
+  bottom: 0;
+  height: 10px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #334155 0%, #0F172A 100%);
+  border-top: 1px solid rgba(56, 189, 248, 0.55);
+  overflow: hidden;
+  pointer-events: none;
+}
+.pf-buddy-layer[data-tab="track"] .pf-buddy-road { display: block; }
+.pf-buddy-road::before {
+  content: "";
+  position: absolute;
+  top: 3.5px;
+  left: 0;
+  right: -40px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #F8FAFC 0 10px, transparent 10px 20px);
+  animation: pf-b-road-scroll 0.6s linear infinite;
+}
+.pf-buddy-road-tree {
+  display: none;
+  position: absolute;
+  bottom: 10px;
+  width: 14px;
+  height: 16px;
+  pointer-events: none;
+}
+/* Hide trees on narrow mobile strip so it matches the thin blue Track line cleanly */
+.pf-buddy-dock .pf-buddy-layer[data-tab="track"] .pf-buddy-road-tree { display: block; }
+.pf-buddy-road-tree.t1 { right: 6%; }
+.pf-buddy-road-tree.t2 { left: 10%; }
+
+.pf-buddy[data-tab="track"] .b-legs-sit { opacity: 0; }
+.pf-buddy[data-tab="track"] .b-legs-walk { opacity: 1; }
+.pf-buddy[data-tab="track"] .b-body {
+  animation: pf-b-walk-bob 0.45s ease-in-out infinite;
+}
+.pf-buddy[data-tab="track"] .b-walk-l {
+  transform-origin: 30px 53px;
+  animation: pf-b-stride-l 0.45s ease-in-out infinite alternate;
+}
+.pf-buddy[data-tab="track"] .b-walk-r {
+  transform-origin: 34px 53px;
+  animation: pf-b-stride-r 0.45s ease-in-out infinite alternate;
+}
+.pf-buddy[data-tab="track"] .b-arm-l {
+  animation: pf-b-stride-r 0.45s ease-in-out infinite alternate;
+}
+.pf-buddy[data-tab="track"] .b-arm-r {
+  animation: pf-b-stride-l 0.45s ease-in-out infinite alternate;
+}
+
+/* ---------- 5. CONTACT: Phone to ear + natural talking animation ---------- */
+.pf-buddy[data-tab="contact"] .b-mouth-smile { opacity: 0; }
+.pf-buddy[data-tab="contact"] .b-mouth-talk {
+  opacity: 1;
+  transform-origin: 32px 30px;
+  animation: pf-b-talk 0.42s ease-in-out infinite alternate;
+}
+.pf-buddy[data-tab="contact"] .b-phone-call { opacity: 1; }
+.pf-buddy[data-tab="contact"] .b-call-waves {
+  opacity: 1;
+  animation: pf-b-call-fx 1.2s ease-in-out infinite;
+}
+.pf-buddy[data-tab="contact"] .b-arm-r {
+  transform: rotate(-96deg);
+}
+.pf-buddy[data-tab="contact"] .b-head {
+  animation: pf-b-talk-nod 1.4s ease-in-out infinite;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes pf-b-blink {
+  0%, 44%, 48%, 100% { transform: scaleY(1); }
+  46% { transform: scaleY(0.12); }
+}
+@keyframes pf-b-head-bob {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(2deg) translateY(-1px); }
+}
+@keyframes pf-b-look-down {
+  0%, 100% { transform: rotate(2deg) translateY(1.2px); }
+  50% { transform: rotate(-1deg) translateY(2px); }
+}
+@keyframes pf-b-swing-l {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(12deg); }
+}
+@keyframes pf-b-swing-r {
+  0%, 100% { transform: rotate(10deg); }
+  50% { transform: rotate(-12deg); }
+}
+@keyframes pf-b-wave {
+  0%, 42%, 100% { transform: rotate(8deg); }
+  52% { transform: rotate(98deg); }
+  62% { transform: rotate(68deg); }
+  72% { transform: rotate(102deg); }
+  82% { transform: rotate(70deg); }
+  92% { transform: rotate(94deg); }
+}
+@keyframes pf-b-wave-fx {
+  0%, 46%, 98%, 100% { opacity: 0; transform: scale(0.75); }
+  58%, 82% { opacity: 1; transform: scale(1.06); }
+}
+@keyframes pf-b-thumb {
+  0%, 100% { transform: translate(-3px, -1px) rotate(48deg); }
+  50% { transform: translate(-3px, -3px) rotate(58deg); }
+}
+@keyframes pf-b-scroll-fx {
+  0% { transform: translateY(3px); opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { transform: translateY(-4px); opacity: 0.1; }
+}
+@keyframes pf-b-dance {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-5px) rotate(3deg); }
+}
+@keyframes pf-b-cheer-l {
+  0%, 100% { transform: translate(-2px, -1px) rotate(88deg); }
+  50% { transform: translate(-3px, -3px) rotate(110deg); }
+}
+@keyframes pf-b-cheer-r {
+  0%, 100% { transform: translate(2px, -1px) rotate(-88deg); }
+  50% { transform: translate(3px, -3px) rotate(-110deg); }
+}
+@keyframes pf-b-rays {
+  0%, 100% { transform: scale(0.92); opacity: 0.55; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@keyframes pf-b-walk-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes pf-b-stride-l {
+  from { transform: rotate(-28deg); }
+  to { transform: rotate(28deg); }
+}
+@keyframes pf-b-stride-r {
+  from { transform: rotate(28deg); }
+  to { transform: rotate(-28deg); }
+}
+@keyframes pf-b-road-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-20px); }
+}
+@keyframes pf-b-talk {
+  from { transform: scaleY(0.55); }
+  to { transform: scaleY(1.2); }
+}
+@keyframes pf-b-talk-nod {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(3.5deg) translateY(1px); }
+}
+@keyframes pf-b-call-fx {
+  0% { opacity: 0.15; transform: translateX(-1px) scale(0.85); }
+  50% { opacity: 1; transform: translateX(2px) scale(1.06); }
+  100% { opacity: 0.15; transform: translateX(4px) scale(1.12); }
+}
+
+/* Very small phones */
+@media (max-width: 350px) {
+  .pf-buddy { width: 50px; height: 66px; bottom: -19px; }
+  .pf-buddy[data-tab="start"] { bottom: -12px; }
+}
+
+/* Desktop compact floating blue buddy shelf (hidden on mobile < 768px) */
+.pf-buddy-dock {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .pf-buddy-dock {
+    display: block;
+    position: fixed;
+    left: 22px;
+    bottom: 18px;
+    width: 112px;
+    z-index: 95;
+    pointer-events: none;
+    user-select: none;
+    transition: width 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pf-buddy-dock[data-tab="track"] {
+    width: 210px;
+  }
+  .pf-buddy-dock .pf-buddy-layer {
+    position: relative;
+    bottom: 0;
+    height: 0;
+    z-index: 2;
+  }
+  .pf-buddy-dock .pf-buddy {
+    left: 50%;
+    bottom: -22px;
+  }
+  .pf-buddy-dock .pf-buddy[data-tab="start"] {
+    left: 50%;
+    bottom: -9px;
+  }
+  .pf-buddy-dock .pf-buddy[data-tab="track"] {
+    left: 50%;
+    bottom: -4px;
+  }
+  .pf-buddy-dock .pf-buddy-road {
+    left: 0;
+    right: 0;
+    width: auto;
+    transform: none;
+    border-radius: 6px 6px 0 0;
+  }
+  .pf-buddy-dock-bar {
+    position: relative;
+    z-index: 1;
+    height: 36px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 5px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+    border-top: 2px solid #38BDF8;
+    box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.55);
+  }
+  .pf-buddy-dock-label {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #38BDF8;
+    line-height: 1;
+  }
+  .pf-buddy-dock-fab {
+    display: none;
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    place-items: center;
+    color: #FFFFFF;
+    background: linear-gradient(140deg, #2563EB, #38BDF8);
+    border: 2px solid #1E3A8A;
+    box-shadow: 0 6px 16px -4px rgba(56, 189, 248, 0.75);
+  }
+  .pf-buddy-dock[data-tab="start"] .pf-buddy-dock-fab {
+    display: grid;
+  }
+  /* Keep mobile bar mascot hidden if somehow rendered on desktop */
+  .pf-tabs .pf-buddy-layer { display: none !important; }
+}
+
+/* Reduced motion accessibility */
+html[data-motion="reduced"] .pf-buddy *,
+html[data-motion="reduced"] .pf-buddy-road::before {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-buddy *,
+  .pf-buddy-road::before {
+    animation: none !important;
+  }
+}
