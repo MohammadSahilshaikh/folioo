@@ -79,7 +79,8 @@ p{margin:0 0 1rem}
 </style>
   <link rel="stylesheet" href="assets/navbar.css?v=7">
   <link rel="stylesheet" href="assets/motion.css?v=16">
-  <link rel="stylesheet" href="assets/track3d.css?v=8">
+  <link id="pf-buddy-css" rel="stylesheet" href="assets/buddy.css?v=4">
+  <link rel="stylesheet" href="assets/track3d.css?v=9">
 </head>
 <body>
 <main>
@@ -90,38 +91,44 @@ p{margin:0 0 1rem}
         <p class="tk-sub">Enter your Tracking ID and email.</p>
       </div>
 
-      <form class="card tk-form-card" id="trackForm" novalidate>
-        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0">
-        <div class="field" data-f="tid">
-          <label for="tId">Tracking ID</label>
-          <div class="tk-input-wrap">
-            <span class="tk-input-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
-            </span>
-            <input id="tId" name="tid" type="text" placeholder="PF-2026-XXXX" autocapitalize="characters" required>
-          </div>
-          <span class="err-msg">Please enter Tracking ID</span>
+      <div class="tk-stage" id="tkStage">
+        <div class="tk-buddy-wrap" id="tkBuddyWrap" aria-hidden="true">
+          <div class="tk-buddy" id="tkBuddy" data-state="idle"></div>
         </div>
 
-        <div class="field" data-f="temail">
-          <label for="tEmail">Email</label>
-          <div class="tk-input-wrap">
-            <span class="tk-input-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
-            </span>
-            <input id="tEmail" name="temail" type="email" placeholder="you@example.com" required>
+        <form class="card tk-form-card" id="trackForm" novalidate>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0">
+          <div class="field" data-f="tid">
+            <label for="tId">Tracking ID</label>
+            <div class="tk-input-wrap">
+              <span class="tk-input-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
+              </span>
+              <input id="tId" name="tid" type="text" placeholder="PF-2026-XXXX" autocapitalize="characters" required>
+            </div>
+            <span class="err-msg">Please enter Tracking ID</span>
           </div>
-          <span class="err-msg">Enter a valid email</span>
-        </div>
 
-        <button class="btn btn-primary btn-full tk-submit-btn" type="submit" id="trackBtn">Check status</button>
-      </form>
+          <div class="field" data-f="temail">
+            <label for="tEmail">Email</label>
+            <div class="tk-input-wrap">
+              <span class="tk-input-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+              </span>
+              <input id="tEmail" name="temail" type="email" placeholder="you@example.com" required>
+            </div>
+            <span class="err-msg">Enter a valid email</span>
+          </div>
+
+          <button class="btn btn-primary btn-full tk-submit-btn" type="submit" id="trackBtn">Check status</button>
+        </form>
+      </div>
 
       <div id="result" style="scroll-margin-top:76px"></div>
     </div>
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="./track.js?v=23" defer></script>
+<script type="module" src="./track.js?v=24" defer></script>
 </body>
 </html>

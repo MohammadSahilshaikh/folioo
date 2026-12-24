@@ -1,6 +1,6 @@
 // track.js — Tracking ID + email lookup via secure RPC (get_lead_status)
 // + Direct PhonePe / UPI Dynamic QR (exact 50% auto-filled) + 12-digit UTR submission.
-import { boot, $, esc, safeUrl, isEmail, toast, copy } from './common.js?v=13';
+import { boot, $, esc, safeUrl, isEmail, toast, copy, buddySvgMarkup } from './common.js?v=14';
 import { CONFIG, money, halfSplit, upiLink, waLink } from './config.js';
 import { openPaymentReceipt } from './receipt.js';
 import { attachBotGuard } from './antibot.js';
@@ -84,11 +84,96 @@ const btn = $('#trackBtn');
 const result = $('#result');
 const trackGuard = attachBotGuard(form, { key: 'track', minMs: 800, cooldownMs: 4000 });
 
+/* ---------------- Reused Nav-Bar Character (7 reactive states) ---------------- */
+const buddyWrap = $('#tkBuddyWrap');
+const buddy = $('#tkBuddy');
+if (buddy) buddy.innerHTML = buddySvgMarkup();
+
+let isLoadingOrder = false;
+let hasMatchedOrder = false;
+let blurTimer = 0;
+
+const isReducedMotion = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches ||
+  document.documentElement.dataset.motion === 'reduced';
+
+function setBuddyState(state) {
+  if (!buddy) return;
+  if (state === 'invalid' || state === 'loading' || state === 'success') {
+    clearTimeout(blurTimer);
+  }
+  if (state === 'invalid') {
+    buddy.dataset.state = '';
+    void buddy.offsetWidth;
+  }
+  buddy.dataset.state = state;
+  buddyWrap?.classList.toggle('is-front', state === 'success');
+}
+
+function bothFieldsValid() {
+  return Boolean(form?.tid?.value.trim()) && isEmail(form?.temail?.value || '');
+}
+
+function updateTidLook() {
+  if (!buddy || !form?.tid) return;
+  const len = Math.min(14, form.tid.value.length);
+  const ratio = len === 0 ? 0 : (len / 14) * 2 - 1; // -1 (left) -> +1 (right)
+  const lookX = (ratio * 2.4).toFixed(2);
+  const headRot = (ratio * 4.5).toFixed(2);
+  buddy.style.setProperty('--tk-look-x', `${lookX}px`);
+  buddy.style.setProperty('--tk-look-y', '1.4px');
+  buddy.style.setProperty('--tk-head-rot', `${headRot}deg`);
+}
+
+function syncIdleOrReady() {
+  if (isLoadingOrder) return;
+  const active = document.activeElement;
+  if (active === form?.temail) { setBuddyState('email'); return; }
+  if (active === form?.tid) { updateTidLook(); setBuddyState('tid'); return; }
+  if (hasMatchedOrder) { setBuddyState('success'); return; }
+  setBuddyState(bothFieldsValid() ? 'ready' : 'idle');
+}
+
 // 07. Frequent use: remember last checked Tracking ID (non-sensitive convenience)
 try {
   const lastTid = localStorage.getItem('pf:lastTid');
   if (lastTid && form?.tid && !form.tid.value) form.tid.value = lastTid;
 } catch {}
+
+if (form?.tid && form?.temail) {
+  form.tid.addEventListener('focus', () => {
+    if (isLoadingOrder) return;
+    hasMatchedOrder = false;
+    updateTidLook();
+    setBuddyState('tid');
+  });
+  form.tid.addEventListener('input', () => {
+    if (isLoadingOrder) return;
+    hasMatchedOrder = false;
+    updateTidLook();
+    setBuddyState('tid');
+  });
+  form.tid.addEventListener('blur', () => { clearTimeout(blurTimer); blurTimer = setTimeout(syncIdleOrReady, 40); });
+
+  form.temail.addEventListener('focus', () => {
+    if (isLoadingOrder) return;
+    hasMatchedOrder = false;
+    setBuddyState('email');
+  });
+  form.temail.addEventListener('input', () => {
+    if (isLoadingOrder) return;
+    hasMatchedOrder = false;
+    setBuddyState('email');
+  });
+  form.temail.addEventListener('blur', () => { clearTimeout(blurTimer); blurTimer = setTimeout(syncIdleOrReady, 40); });
+
+  btn?.addEventListener('mouseenter', () => {
+    if (!isLoadingOrder && !hasMatchedOrder && buddy?.dataset.state !== 'invalid' && bothFieldsValid()) setBuddyState('ready');
+  });
+  btn?.addEventListener('focus', () => {
+    if (!isLoadingOrder && !hasMatchedOrder && buddy?.dataset.state !== 'invalid' && bothFieldsValid()) setBuddyState('ready');
+  });
+}
 
 function setErr(name, on) { form.querySelector(`[data-f="${name}"]`)?.classList.toggle('err', on); }
 
@@ -145,6 +230,8 @@ async function loadAndRenderOrder(tid, email) {
   const lead = await getLeadStatus(tid, email);
 
   if (!lead) {
+    hasMatchedOrder = false;
+    setBuddyState('invalid');
     result.innerHTML = `<div class="card" style="margin-top:20px;text-align:center">
       <h3>Nothing found</h3>
       <p style="color:var(--muted);margin-top:8px">Please check both Tracking ID and email —
@@ -152,7 +239,15 @@ async function loadAndRenderOrder(tid, email) {
       <a class="btn" href="${waLink('I cannot find my order, ID: ' + tid)}" target="_blank" rel="noopener noreferrer"
         style="margin-top:14px">Ask on WhatsApp</a>
     </div>`;
-    return;
+    return { matched: false };
+  }
+
+  // Only AFTER backend confirms Tracking ID + Email match:
+  // bring character forward from behind the form with a happy expression FIRST.
+  hasMatchedOrder = true;
+  setBuddyState('success');
+  if (!isReducedMotion()) {
+    await new Promise(r => setTimeout(r, 620));
   }
 
   if (lead.status === 'cancelled') {
@@ -161,7 +256,7 @@ async function loadAndRenderOrder(tid, email) {
       <p style="color:var(--muted);margin-top:14px">If this was a mistake, let us know on WhatsApp.</p>
       <a class="btn" href="${waLink('My order shows cancelled, ID: ' + lead.tracking_id)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
     </div>`;
-    return;
+    return { matched: true };
   }
 
   const isResume = getLeadServiceType(lead) === 'resume';
@@ -335,9 +430,17 @@ form.addEventListener('submit', async (e) => {
   let ok = true;
   if (!tid) { setErr('tid', true); ok = false; } else setErr('tid', false);
   if (!isEmail(email)) { setErr('temail', true); ok = false; } else setErr('temail', false);
-  if (!ok) { toast('Please check the details', 'err'); return; }
+  if (!ok) {
+    hasMatchedOrder = false;
+    setBuddyState('invalid');
+    toast('Please check the details', 'err');
+    return;
+  }
 
   trackGuard.markSent();
+  isLoadingOrder = true;
+  hasMatchedOrder = false;
+  setBuddyState('loading');
   btn.disabled = true;
   btn.textContent = 'Searching...';
   result.innerHTML = '';
@@ -345,6 +448,7 @@ form.addEventListener('submit', async (e) => {
   try { localStorage.setItem('pf:lastTid', tid); } catch {}
   await loadAndRenderOrder(tid, email);
 
+  isLoadingOrder = false;
   btn.disabled = false;
   btn.textContent = 'Check status';
 

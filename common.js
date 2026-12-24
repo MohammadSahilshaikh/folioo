@@ -153,16 +153,11 @@ function activeBuddyTab() {
   return 'home';
 }
 
-function buddyMarkup(tabName) {
+export function buddySvgMarkup() {
   return `
-    <div class="pf-buddy-layer" data-tab="${tabName}" aria-hidden="true">
-      <div class="pf-buddy-road"></div>
-      <svg class="pf-buddy-road-tree t1" viewBox="0 0 18 22"><rect x="7.5" y="13" width="3" height="9" rx="1" fill="#78350F"/><circle cx="9" cy="9" r="7" fill="#16A34A"/><circle cx="6.5" cy="7" r="2.2" fill="#4ADE80" opacity="0.6"/></svg>
-      <svg class="pf-buddy-road-tree t2" viewBox="0 0 18 22"><rect x="7.5" y="13" width="3" height="9" rx="1" fill="#78350F"/><circle cx="9" cy="9" r="7" fill="#15803D"/><circle cx="6.5" cy="7" r="2.2" fill="#4ADE80" opacity="0.55"/></svg>
-      <div class="pf-buddy" data-tab="${tabName}">
         <svg viewBox="0 0 64 80" fill="none" xmlns="http://www.w3.org/2000/svg">
           <g class="b-body">
-            <!-- Celebration rays (Start) -->
+            <!-- Celebration rays (Start / Track success) -->
             <g class="b-rays" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round">
               <line x1="12" y1="16" x2="6" y2="10"/>
               <line x1="52" y1="16" x2="58" y2="10"/>
@@ -184,7 +179,7 @@ function buddyMarkup(tabName) {
               </g>
             </g>
 
-            <!-- Walking legs (Track) -->
+            <!-- Walking legs (Track nav) -->
             <g class="b-legs-walk">
               <g class="b-walk-l">
                 <path d="M30 52 L27 65" stroke="#1E3A5F" stroke-width="6.5" stroke-linecap="round"/>
@@ -234,22 +229,33 @@ function buddyMarkup(tabName) {
               <path d="M18 22 C17 11, 25 6, 33 7 C42 6, 47 12, 46 22 C44 17, 40 15, 36 16 C32 13, 27 14, 23 17 C21 17, 19 19, 18 22 Z" fill="#2A1C15"/>
               <path d="M26 9 Q32 4 38 9" stroke="#3F2A1F" stroke-width="2.2" fill="none" stroke-linecap="round"/>
               <!-- Eyebrows -->
-              <path d="M24 18.5 Q26.5 17 29 18.5" stroke="#2A1C15" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-              <path d="M35 18.5 Q37.5 17 40 18.5" stroke="#2A1C15" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+              <path class="b-brow-l" d="M24 18.5 Q26.5 17 29 18.5" stroke="#2A1C15" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+              <path class="b-brow-r" d="M35 18.5 Q37.5 17 40 18.5" stroke="#2A1C15" stroke-width="1.4" fill="none" stroke-linecap="round"/>
               <!-- Eyes (blinking) -->
               <g class="b-eyes">
-                <circle cx="27" cy="23.2" r="2.6" fill="#0F172A"/>
-                <circle cx="37" cy="23.2" r="2.6" fill="#0F172A"/>
-                <circle cx="27.8" cy="22.3" r="0.9" fill="#FFFFFF"/>
-                <circle cx="37.8" cy="22.3" r="0.9" fill="#FFFFFF"/>
+                <g class="b-eye-l">
+                  <circle cx="27" cy="23.2" r="2.6" fill="#0F172A"/>
+                  <circle cx="27.8" cy="22.3" r="0.9" fill="#FFFFFF"/>
+                </g>
+                <g class="b-eye-r">
+                  <circle cx="37" cy="23.2" r="2.6" fill="#0F172A"/>
+                  <circle cx="37.8" cy="22.3" r="0.9" fill="#FFFFFF"/>
+                </g>
+              </g>
+              <!-- Playful closed eyes (hidden unless Email focus on Track) -->
+              <g class="b-eyes-closed" stroke="#0F172A" stroke-width="2" fill="none" stroke-linecap="round">
+                <path d="M24.2 23.8 Q27 20.8 29.8 23.8"/>
+                <path d="M34.2 23.8 Q37 20.8 39.8 23.8"/>
               </g>
               <!-- Rosy cheeks -->
-              <ellipse cx="23.2" cy="27.2" rx="2.3" ry="1.3" fill="#F97316" opacity="0.28"/>
-              <ellipse cx="40.8" cy="27.2" rx="2.3" ry="1.3" fill="#F97316" opacity="0.28"/>
+              <ellipse class="b-cheek-l" cx="23.2" cy="27.2" rx="2.3" ry="1.3" fill="#F97316" opacity="0.28"/>
+              <ellipse class="b-cheek-r" cx="40.8" cy="27.2" rx="2.3" ry="1.3" fill="#F97316" opacity="0.28"/>
               <!-- Mouth expressions -->
               <path class="b-mouth-smile" d="M28.5 29 Q32 32.5 35.5 29" stroke="#7C2D12" stroke-width="1.6" fill="none" stroke-linecap="round"/>
               <path class="b-mouth-happy" d="M27.5 28.5 Q32 34.5 36.5 28.5 Z" fill="#9A3412"/>
               <ellipse class="b-mouth-talk" cx="32" cy="30" rx="2.6" ry="1.9" fill="#9A3412"/>
+              <path class="b-mouth-confused" d="M29 30.2 Q30.8 29 32.2 30.2 Q33.8 31.3 35.4 29.8" stroke="#7C2D12" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+              <path class="b-mouth-wait" d="M29.6 30 Q32 30.9 34.4 30" stroke="#7C2D12" stroke-width="1.6" fill="none" stroke-linecap="round"/>
 
               <!-- Contact: phone held near ear + sound waves -->
               <g class="b-phone-call">
@@ -259,6 +265,16 @@ function buddyMarkup(tabName) {
                 <path d="M51 20 Q54 24 51 28"/>
                 <path d="M54.5 18 Q59 24 54.5 30"/>
               </g>
+
+              <!-- Subtle confused question mark (hidden unless Track invalid) -->
+              <text class="b-qmark" x="49" y="13" fill="#2563EB" font-family="Space Grotesk, system-ui, sans-serif" font-size="11" font-weight="800">?</text>
+            </g>
+
+            <!-- Attentive loading dots (hidden unless Track loading) -->
+            <g class="b-wait-dots" fill="#2563EB">
+              <circle cx="27" cy="2.5" r="1.6"/>
+              <circle cx="32" cy="2.5" r="1.6"/>
+              <circle cx="37" cy="2.5" r="1.6"/>
             </g>
 
             <!-- Home wave arcs -->
@@ -267,7 +283,17 @@ function buddyMarkup(tabName) {
               <path d="M9 30 Q7.2 26 9.5 22.5"/>
             </g>
           </g>
-        </svg>
+        </svg>`;
+}
+
+function buddyMarkup(tabName) {
+  return `
+    <div class="pf-buddy-layer" data-tab="${tabName}" aria-hidden="true">
+      <div class="pf-buddy-road"></div>
+      <svg class="pf-buddy-road-tree t1" viewBox="0 0 18 22"><rect x="7.5" y="13" width="3" height="9" rx="1" fill="#78350F"/><circle cx="9" cy="9" r="7" fill="#16A34A"/><circle cx="6.5" cy="7" r="2.2" fill="#4ADE80" opacity="0.6"/></svg>
+      <svg class="pf-buddy-road-tree t2" viewBox="0 0 18 22"><rect x="7.5" y="13" width="3" height="9" rx="1" fill="#78350F"/><circle cx="9" cy="9" r="7" fill="#15803D"/><circle cx="6.5" cy="7" r="2.2" fill="#4ADE80" opacity="0.55"/></svg>
+      <div class="pf-buddy" data-tab="${tabName}">
+        ${buddySvgMarkup()}
       </div>
     </div>`;
 }
@@ -279,7 +305,7 @@ function ensureBuddyCss() {
     const css = document.createElement('link');
     css.id = 'pf-buddy-css';
     css.rel = 'stylesheet';
-    css.href = 'assets/buddy.css?v=3';
+    css.href = 'assets/buddy.css?v=4';
     document.head.appendChild(css);
   }
 }
