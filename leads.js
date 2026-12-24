@@ -2,7 +2,7 @@
 import { guard, $, $$, esc, toast, fmtDate, fmtDateTime, confirmModal, exportCsv } from './shell.js?v=5';
 import { CONFIG, money, waLink } from './config.js';
 import {
-    adminListLeads, adminUpdateLead, adminDeleteLead, adminAddLeadNote, getSignedUrl, sb
+    adminListLeads, adminUpdateLead, adminDeleteLead, adminAddLeadNote, getSignedUrl, getLeadServiceType, sb
   } from './supabase-client.js';
 
 const profile = await guard('Leads');
@@ -26,6 +26,7 @@ const STATUS_OPTIONS = Object.keys(STATUS_LABEL);
 const PAGE_SIZE = 20;
 let search = '';
 let status = 'all';
+let service = 'all';
 let offset = 0;
 let total = 0;
 let currentPageItems = [];
@@ -36,25 +37,28 @@ const pagWrap = $('#pagination');
 const pageInfo = $('#pageInfo');
 
 async function load() {
-  body.innerHTML = `<tr><td colspan="7" class="adm-empty">Loading…</td></tr>`;
-  const { items, total: t } = await adminListLeads({ search, status, offset, limit: PAGE_SIZE });
+  body.innerHTML = `<tr><td colspan="8" class="adm-empty">Loading…</td></tr>`;
+  const { items, total: t } = await adminListLeads({ search, status, service, offset, limit: PAGE_SIZE });
   currentPageItems = items;
   total = t;
 
   if (!items.length) {
-    body.innerHTML = `<tr><td colspan="7" class="adm-empty">No leads found</td></tr>`;
+    body.innerHTML = `<tr><td colspan="8" class="adm-empty">No leads found</td></tr>`;
   } else {
-    body.innerHTML = items.map(l => `
+    body.innerHTML = items.map(l => {
+      const svc = getLeadServiceType(l);
+      return `
       <tr class="clickable" data-id="${esc(l.id)}">
         <td><code>${esc(l.tracking_id)}</code></td>
         <td>${esc(l.full_name)}</td>
         <td>${esc(l.email)}</td>
-        <td>${esc(l.plan_snapshot?.name || '—')}</td>
+        <td>${esc(l.plan_snapshot?.name || '—')} <span class="badge badge-${svc}" style="margin-left:4px">${svc === 'resume' ? 'Resume' : 'Website'}</span></td>
         <td>${esc(l.whatsapp)}</td>
         <td><span class="badge badge-${esc(l.status)}">${esc(STATUS_LABEL[l.status] || l.status)}</span></td>
         <td class="lead-amount">${money(l.total_amount)}</td>
         <td>${fmtDate(l.created_at)}</td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
   }
 
   $$('#leadsBody tr[data-id]').forEach(tr =>
@@ -71,18 +75,24 @@ async function load() {
 $('#searchInput').addEventListener('input', debounce_((e) => {
   search = e.target.value; offset = 0; load();
 }, 350));
+$('#serviceFilter')?.addEventListener('change', (e) => { service = e.target.value; offset = 0; load(); });
 $('#statusFilter').addEventListener('change', (e) => { status = e.target.value; offset = 0; load(); });
 $('#prevPage').addEventListener('click', () => { offset = Math.max(0, offset - PAGE_SIZE); load(); });
 $('#nextPage').addEventListener('click', () => { offset += PAGE_SIZE; load(); });
 
 $('#exportBtn').addEventListener('click', async () => {
   toast('Export taiyar kar rahe hain…', 'info');
-  const { items } = await adminListLeads({ search, status, offset: 0, limit: 2000 });
-  const rows = items.map(l => ({
-    tracking_id: l.tracking_id, name: l.full_name, email: l.email, whatsapp: l.whatsapp,
-    plan: l.plan_snapshot?.name || '', total: l.total_amount, advance_paid: l.advance_paid,
-    final_paid: l.final_paid, status: l.status, created_at: l.created_at,
-  }));
+  const { items } = await adminListLeads({ search, status, service, offset: 0, limit: 2000 });
+  const rows = items.map(l => {
+    const svc = getLeadServiceType(l);
+    return {
+      tracking_id: l.tracking_id, service_type: svc, name: l.full_name, email: l.email, whatsapp: l.whatsapp,
+      plan: l.plan_snapshot?.name || '',
+      addons: svc === 'resume' ? '' : (l.addons || []).map(a => a.name).join(', '),
+      total: l.total_amount, advance_amount: l.advance_amount, final_amount: l.final_amount,
+      advance_paid: l.advance_paid, final_paid: l.final_paid, status: l.status, created_at: l.created_at,
+    };
+  });
   exportCsv(`leads-${Date.now()}.csv`, rows);
 });
 
@@ -106,6 +116,11 @@ async function openDrawer(id) {
 }
 
 function renderDrawer(l) {
+  const svc = getLeadServiceType(l);
+  const isResume = svc === 'resume';
+  const addonSummary = isResume
+    ? 'None (Resume plan)'
+    : ((l.addons || []).map(a => a.name).join(', ') || '—');
   const notesHtml = (l.admin_notes || []).map(n => `
     <div class="adm-note">
       <div>${esc(n.text)}</div>
@@ -114,7 +129,10 @@ function renderDrawer(l) {
 
   drawerBody.innerHTML = `
     <div class="adm-detail-block">
-      <h3>Contact</h3>
+      <h3>Contact &amp; Plan</h3>
+      <div class="adm-detail-line"><b>Service</b><span><span class="badge badge-${svc}">${isResume ? 'Resume' : 'Website'}</span></span></div>
+      <div class="adm-detail-line"><b>Plan</b><span>${esc(l.plan_snapshot?.name || '—')} (${money(l.total_amount)})</span></div>
+      <div class="adm-detail-line"><b>Add-ons</b><span>${esc(addonSummary)}</span></div>
       <div class="adm-detail-line"><b>Email</b><span>${esc(l.email)}</span></div>
       <div class="adm-detail-line"><b>WhatsApp</b><span>${esc(l.whatsapp)}</span></div>
       <div class="adm-detail-line"><b>City</b><span>${esc(l.city || '—')}</span></div>
@@ -126,10 +144,10 @@ function renderDrawer(l) {
     </div>
 
     <div class="adm-detail-block">
-      <h3>Portfolio content</h3>
+      <h3>${isResume ? 'Order content' : 'Portfolio content'}</h3>
       <div class="adm-detail-line"><b>Title</b><span>${esc(l.profession_title || '—')}</span></div>
-      <div class="adm-detail-line"><b>Style</b><span>${esc(l.style_pref || '—')}</span></div>
-      <div class="adm-detail-line"><b>Domain pref</b><span>${esc(l.domain_pref || '—')}</span></div>
+      ${isResume ? '' : `<div class="adm-detail-line"><b>Style</b><span>${esc(l.style_pref || '—')}</span></div>
+      <div class="adm-detail-line"><b>Domain pref</b><span>${esc(l.domain_pref || '—')}</span></div>`}
       <p style="margin-top:10px;font-size:.85rem;color:var(--muted)">${esc(l.bio || '—')}</p>
       <div class="adm-chips" style="margin-top:8px">${(l.skills || []).map(s => `<span class="adm-chip">${esc(s)}</span>`).join('') || ''}</div>
       ${(l.projects || []).length ? `<div style="margin-top:10px;font-size:.83rem">${l.projects.map(p => `<div>• ${esc(p)}</div>`).join('')}</div>` : ''}

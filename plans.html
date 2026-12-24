@@ -138,6 +138,9 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
 .badge-rejected{background:color-mix(in srgb,#EF4444 16%,transparent);color:#EF4444}
 .badge-yes{background:color-mix(in srgb,#22C55E 16%,transparent);color:#22C55E}
 .badge-no{background:var(--surface-2);color:var(--muted)}
+.badge-website{background:color-mix(in srgb,#38BDF8 16%,transparent);color:#38BDF8}
+.badge-resume{background:color-mix(in srgb,#A78BFA 18%,transparent);color:#C4B5FD}
+.badge-final_paid{background:color-mix(in srgb,#22C55E 18%,transparent);color:#22C55E}
 
 /* ---------- forms ---------- */
 .adm-field{margin-bottom:14px}
@@ -231,6 +234,12 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
 .plan-row .pmeta{color:var(--muted);font-size:.8rem;margin-top:2px}
 .plan-row .pprice{font-family:var(--f-display);font-weight:700;font-size:1.1rem}
 .plan-actions{display:flex;gap:8px}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:6px;padding:5px;margin-bottom:18px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.tab-btn{min-height:36px;padding:7px 16px;border:none;border-radius:9px;background:transparent;color:var(--muted);font-family:var(--f-display);font-size:.86rem;font-weight:600;cursor:pointer;transition:.18s var(--ease)}
+.tab-btn:hover{color:var(--text);background:var(--surface-2)}
+.tab-btn.is-on{background:linear-gradient(120deg,var(--accent),var(--accent-2));color:#05050A}
+.tab-panel{display:none}
+.tab-panel.is-on{display:block}
 
 
 </style>
@@ -268,19 +277,24 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
   <div class="adm-page-inner">
 
     <div class="tabs">
-      <button class="tab-btn is-on" data-t="plans">Plans</button>
+      <button class="tab-btn is-on" data-t="website">Website Plans</button>
+      <button class="tab-btn" data-t="resume">Resume Plans</button>
       <button class="tab-btn" data-t="addons">Add-ons</button>
     </div>
 
     <div class="tab-panel is-on" id="panelPlans">
-      <div class="adm-toolbar"><div style="flex:1"></div>
-        <button class="adm-btn adm-btn-primary" id="addPlanBtn">+ New plan</button></div>
+      <div class="adm-toolbar">
+        <span class="adm-muted" id="plansHint" style="flex:1;font-size:.82rem">Website plans shown under the default Website tab on Order &amp; Pricing pages.</span>
+        <button class="adm-btn adm-btn-primary" id="addPlanBtn">+ New plan</button>
+      </div>
       <div id="plansList"></div>
     </div>
 
     <div class="tab-panel" id="panelAddons">
-      <div class="adm-toolbar"><div style="flex:1"></div>
-        <button class="adm-btn adm-btn-primary" id="addAddonBtn">+ New add-on</button></div>
+      <div class="adm-toolbar">
+        <span class="adm-muted" style="flex:1;font-size:.82rem">Add-ons apply to Website plans only (automatically hidden for Resume orders).</span>
+        <button class="adm-btn adm-btn-primary" id="addAddonBtn">+ New add-on</button>
+      </div>
       <div id="addonsList"></div>
     </div>
 
@@ -293,14 +307,27 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
     <div class="adm-drawer-head"><h2 id="planDrawerTitle" style="flex:1">Plan</h2>
       <button class="adm-icon-btn" id="planDrawerClose" type="button">✕</button></div>
     <div class="adm-drawer-body">
-      <div class="adm-field"><label for="plName">Plan name</label><input id="plName" type="text" placeholder="e.g. Standard"></div>
       <div class="adm-row2">
-        <div class="adm-field"><label for="plPrice">Price (₹)</label><input id="plPrice" type="number"></div>
-        <div class="adm-field"><label for="plOldPrice">Old price (optional)</label><input id="plOldPrice" type="number"></div>
+        <div class="adm-field"><label for="plService">Service type</label>
+          <select id="plService">
+            <option value="website">Website</option>
+            <option value="resume">Resume (no add-ons)</option>
+          </select>
+        </div>
+        <div class="adm-field"><label for="plBadge">Badge text (optional)</label><input id="plBadge" type="text" placeholder="e.g. Recommended"></div>
+      </div>
+      <div class="adm-field"><label for="plName">Plan name</label><input id="plName" type="text" placeholder="e.g. Standard or Recommended Resume"></div>
+      <div class="adm-row2">
+        <div class="adm-field"><label for="plPrice">Price (₹)</label><input id="plPrice" type="number" min="0" step="1"></div>
+        <div class="adm-field"><label for="plOldPrice">Old price (optional)</label><input id="plOldPrice" type="number" min="0" step="1"></div>
       </div>
       <div class="adm-row2">
-        <div class="adm-field"><label for="plDays">Delivery days</label><input id="plDays" type="number" value="3"></div>
-        <div class="adm-field"><label for="plPages">Pages</label><input id="plPages" type="number" value="1"></div>
+        <div class="adm-field"><label for="plDays">Delivery days (number)</label><input id="plDays" type="number" min="1" value="3"></div>
+        <div class="adm-field"><label for="plDeliveryLabel">Delivery label (optional)</label><input id="plDeliveryLabel" type="text" placeholder="e.g. 24 hrs or 12–24 hrs"></div>
+      </div>
+      <div class="adm-row2">
+        <div class="adm-field"><label for="plPages">Pages (number)</label><input id="plPages" type="number" min="1" value="1"></div>
+        <div class="adm-field"><label for="plPagesLabel">Pages label (optional)</label><input id="plPagesLabel" type="text" placeholder="e.g. 1 or 1–2"></div>
       </div>
       <div class="adm-field"><label for="plFeatures">Features (one per line)</label><textarea id="plFeatures" style="min-height:120px"></textarea></div>
       <div class="adm-field"><label for="plOrder">Sort order</label><input id="plOrder" type="number" value="0"></div>
@@ -333,6 +360,6 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
   </div>
 </div>
 
-<script type="module" src="plans.js?v=5" defer></script>
+<script type="module" src="plans.js?v=6" defer></script>
 </body>
 </html>

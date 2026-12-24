@@ -3,7 +3,7 @@ import { guard, $, $$, esc, toast, confirmModal } from './shell.js?v=5';
 import { money } from './config.js';
 import {
   adminListPlans, adminUpsertPlan, adminDeletePlan,
-  adminListAddons, adminUpsertAddon, adminDeleteAddon,
+  adminListAddons, adminUpsertAddon, adminDeleteAddon, getPlanServiceType,
 } from './supabase-client.js';
 
 const profile = await guard('Plans');
@@ -11,6 +11,7 @@ if (!profile) throw new Error('not authorized');
 
 let plans = [];
 let addons = [];
+let activePlanTab = 'website';
 let editingPlanId = null;
 let editingAddonId = null;
 
@@ -19,28 +20,48 @@ $$('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
   $$('.tab-btn').forEach(b => b.classList.remove('is-on'));
   btn.classList.add('is-on');
   $$('.tab-panel').forEach(p => p.classList.remove('is-on'));
-  $(`#panel${btn.dataset.t === 'plans' ? 'Plans' : 'Addons'}`).classList.add('is-on');
+  const t = btn.dataset.t;
+  if (t === 'addons') {
+    $('#panelAddons').classList.add('is-on');
+  } else {
+    activePlanTab = t;
+    $('#panelPlans').classList.add('is-on');
+    const hint = $('#plansHint');
+    if (hint) {
+      hint.textContent = t === 'resume'
+        ? 'Resume plans shown under the Resume tab on Order page (add-ons are automatically hidden).'
+        : 'Website plans shown under the default Website tab on Order & Pricing pages.';
+    }
+    renderPlansList();
+  }
 }));
 
 /* ============================================================
    PLANS
    ============================================================ */
-async function loadPlans() {
+function renderPlansList() {
   const box = $('#plansList');
-  box.innerHTML = `<div class="adm-card skel" style="height:70px;margin-bottom:10px"></div>`;
-  plans = await adminListPlans();
-  box.innerHTML = plans.length ? plans.map(p => `
+  const filtered = plans.filter(p => getPlanServiceType(p) === activePlanTab);
+  box.innerHTML = filtered.length ? filtered.map(p => {
+    const svc = getPlanServiceType(p);
+    const pagesTxt = p.pages_label || p.pages || 0;
+    const delivTxt = p.delivery_label || `${p.delivery_days || 0} din`;
+    const badgeHtml = p.badge
+      ? `<span class="badge badge-yes">${esc(p.badge)}</span>`
+      : (p.is_popular ? '<span class="badge badge-yes">Popular</span>' : '');
+    return `
     <div class="plan-row" data-id="${p.id}">
       <div>
-        <div class="pname">${esc(p.name)} ${p.is_popular ? '<span class="badge badge-yes">Popular</span>' : ''} ${!p.is_active ? '<span class="badge badge-no">Inactive</span>' : ''}</div>
-        <div class="pmeta">${p.pages || 0} pages · ${p.delivery_days || 0} din · ${(p.features || []).length} features</div>
+        <div class="pname">${esc(p.name)} <span class="badge badge-${svc}">${svc === 'resume' ? 'Resume' : 'Website'}</span> ${badgeHtml} ${!p.is_active ? '<span class="badge badge-no">Inactive</span>' : ''}</div>
+        <div class="pmeta">${esc(pagesTxt)} pages · ${esc(delivTxt)} · ${(p.features || []).length} features</div>
       </div>
       <div class="pprice">${money(p.price)}</div>
       <div class="plan-actions">
         <button class="adm-btn adm-btn-sm" data-act="edit">Edit</button>
         <button class="adm-btn adm-btn-sm adm-btn-danger" data-act="del">Delete</button>
       </div>
-    </div>`).join('') : `<div class="adm-empty">No plans</div>`;
+    </div>`;
+  }).join('') : `<div class="adm-empty">No ${activePlanTab} plans found</div>`;
 
   $$('#plansList .plan-row').forEach(row => {
     const id = row.dataset.id;
@@ -52,6 +73,13 @@ async function loadPlans() {
       if (success) { toast('Deleted successfully', 'ok'); loadPlans(); } else toast('Action failed', 'err');
     });
   });
+}
+
+async function loadPlans() {
+  const box = $('#plansList');
+  box.innerHTML = `<div class="adm-card skel" style="height:70px;margin-bottom:10px"></div>`;
+  plans = await adminListPlans();
+  renderPlansList();
 }
 
 const planDrawerBack = $('#planDrawerBack');
@@ -66,20 +94,33 @@ function openPlanDrawer(id) {
   if (id) {
     const p = plans.find(x => String(x.id) === String(id));
     $('#planDrawerTitle').textContent = 'Edit plan';
+    $('#plService').value = getPlanServiceType(p);
+    $('#plBadge').value = p.badge || '';
     $('#plName').value = p.name || '';
     $('#plPrice').value = p.price ?? '';
     $('#plOldPrice').value = p.old_price ?? '';
     $('#plDays').value = p.delivery_days ?? 3;
+    $('#plDeliveryLabel').value = p.delivery_label || '';
     $('#plPages').value = p.pages ?? 1;
+    $('#plPagesLabel').value = p.pages_label || '';
     $('#plFeatures').value = (p.features || []).join('\n');
     $('#plOrder').value = p.sort_order ?? 0;
     $('#plPopular').checked = !!p.is_popular;
     $('#plActive').checked = !!p.is_active;
   } else {
-    $('#planDrawerTitle').textContent = 'New plan';
+    const isRes = activePlanTab === 'resume';
+    $('#planDrawerTitle').textContent = isRes ? 'New Resume plan' : 'New Website plan';
+    $('#plService').value = activePlanTab;
+    $('#plBadge').value = '';
     $('#plName').value = ''; $('#plPrice').value = ''; $('#plOldPrice').value = '';
-    $('#plDays').value = 3; $('#plPages').value = 1; $('#plFeatures').value = '';
-    $('#plOrder').value = 0; $('#plPopular').checked = false; $('#plActive').checked = true;
+    $('#plDays').value = isRes ? 1 : 3;
+    $('#plDeliveryLabel').value = isRes ? '24 hrs' : '';
+    $('#plPages').value = 1;
+    $('#plPagesLabel').value = isRes ? '1' : '';
+    $('#plFeatures').value = '';
+    $('#plOrder').value = isRes ? 40 : 0;
+    $('#plPopular').checked = false;
+    $('#plActive').checked = true;
   }
   planDrawerBack.classList.add('open');
 }
@@ -92,13 +133,24 @@ $('#planSaveBtn').addEventListener('click', async () => {
   const btn = $('#planSaveBtn');
   btn.disabled = true; btn.textContent = 'Saving…';
 
+  const svc = $('#plService').value === 'resume' ? 'resume' : 'website';
+  const existing = editingPlanId ? plans.find(x => String(x.id) === String(editingPlanId)) : null;
+  let slug = existing?.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  if (!existing && svc === 'resume' && !slug.startsWith('resume-')) {
+    slug = ('resume-' + slug).slice(0, 48);
+  }
+
   const row = {
     name,
-    slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40),
+    slug,
+    service_type: svc,
+    badge: $('#plBadge').value.trim() || null,
     price: Number($('#plPrice').value) || 0,
     old_price: $('#plOldPrice').value ? Number($('#plOldPrice').value) : null,
-    delivery_days: Number($('#plDays').value) || 3,
+    delivery_days: Number($('#plDays').value) || 1,
+    delivery_label: $('#plDeliveryLabel').value.trim() || null,
     pages: Number($('#plPages').value) || 1,
+    pages_label: $('#plPagesLabel').value.trim() || null,
     features: $('#plFeatures').value.split('\n').map(s => s.trim()).filter(Boolean),
     sort_order: Number($('#plOrder').value) || 0,
     is_popular: $('#plPopular').checked,
@@ -109,7 +161,11 @@ $('#planSaveBtn').addEventListener('click', async () => {
   const saved = await adminUpsertPlan(row);
   btn.disabled = false; btn.textContent = 'Save';
   if (!saved) { toast('Save failed', 'err'); return; }
-  toast('Plan saved successfully', 'ok');
+  if (saved._migrationNeeded) {
+    toast('Saved basic fields. Run Supabase migration SQL to save Service Type / Badge / Labels.', 'info');
+  } else {
+    toast('Plan saved successfully', 'ok');
+  }
   closePlanDrawer();
   loadPlans();
 });

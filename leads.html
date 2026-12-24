@@ -138,6 +138,9 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
 .badge-rejected{background:color-mix(in srgb,#EF4444 16%,transparent);color:#EF4444}
 .badge-yes{background:color-mix(in srgb,#22C55E 16%,transparent);color:#22C55E}
 .badge-no{background:var(--surface-2);color:var(--muted)}
+.badge-website{background:color-mix(in srgb,#38BDF8 16%,transparent);color:#38BDF8}
+.badge-resume{background:color-mix(in srgb,#A78BFA 18%,transparent);color:#C4B5FD}
+.badge-final_paid{background:color-mix(in srgb,#22C55E 18%,transparent);color:#22C55E}
 
 /* ---------- forms ---------- */
 .adm-field{margin-bottom:14px}
@@ -269,6 +272,11 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="position:absolute;left:11px;top:50%;transform:translateY(-50%)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" id="searchInput" placeholder="Naam, email, WhatsApp ya Tracking ID se dhoondhein…">
       </div>
+      <select id="serviceFilter">
+        <option value="all">All services</option>
+        <option value="website">Website</option>
+        <option value="resume">Resume</option>
+      </select>
       <select id="statusFilter">
         <option value="all">All status</option>
         <option value="new">New</option>
@@ -278,6 +286,7 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
         <option value="advance_paid">Advance paid</option>
         <option value="revisions">Revisions</option>
         <option value="approved">Approved</option>
+        <option value="final_paid">Final paid</option>
         <option value="live">Live</option>
         <option value="cancelled">Cancelled</option>
       </select>
@@ -289,7 +298,7 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
         <thead><tr>
           <th>Tracking ID</th><th>Name</th><th>Email</th><th>Plan</th><th>WhatsApp</th><th>Status</th><th>Amount</th><th>Date</th>
         </tr></thead>
-        <tbody id="leadsBody"><tr><td colspan="7" class="adm-empty">Loading…</td></tr></tbody>
+        <tbody id="leadsBody"><tr><td colspan="8" class="adm-empty">Loading…</td></tr></tbody>
       </table>
     </div>
 
@@ -317,6 +326,6 @@ table.adm-table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:6
   </div>
 </div>
 
-<script type="module" src="leads.js?v=6" defer></script>
+<script type="module" src="leads.js?v=7" defer></script>
 </body>
 </html>

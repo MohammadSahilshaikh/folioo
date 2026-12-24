@@ -49,19 +49,24 @@ $$;
 -- 2. PLANS + ADDONS
 -- ============================================================================
 create table if not exists public.plans (
-  id            uuid primary key default gen_random_uuid(),
-  slug          text unique not null,
-  name          text not null,
-  price         integer not null default 0,
-  old_price     integer,
-  delivery_days integer default 3,
-  pages         integer default 1,
-  features      jsonb default '[]'::jsonb,
-  is_popular    boolean default false,
-  is_active     boolean default true,
-  sort_order    integer default 0,
-  created_at    timestamptz default now()
+  id             uuid primary key default gen_random_uuid(),
+  slug           text unique not null,
+  name           text not null,
+  service_type   text not null default 'website' check (service_type in ('website', 'resume')),
+  price          integer not null default 0,
+  old_price      integer,
+  delivery_days  integer default 3,
+  delivery_label text,
+  pages          integer default 1,
+  pages_label    text,
+  badge          text,
+  features       jsonb default '[]'::jsonb,
+  is_popular     boolean default false,
+  is_active      boolean default true,
+  sort_order     integer default 0,
+  created_at     timestamptz default now()
 );
+create index if not exists plans_service_idx on public.plans (service_type, sort_order);
 
 create table if not exists public.addons (
   id          uuid primary key default gen_random_uuid(),
@@ -88,13 +93,14 @@ create table if not exists public.leads (
   source          text,
 
   -- plan + money
+  service_type    text not null default 'website' check (service_type in ('website', 'resume')),
   plan_id         uuid references public.plans(id) on delete set null,
   plan_snapshot   jsonb,
   addons          jsonb default '[]'::jsonb,
   referral_code   text,
-  total_amount    integer default 0,
-  advance_amount  integer default 0,
-  final_amount    integer default 0,
+  total_amount    numeric(10, 2) default 0,
+  advance_amount  numeric(10, 2) default 0,
+  final_amount    numeric(10, 2) default 0,
   advance_paid    boolean default false,
   advance_paid_at timestamptz,
   final_paid      boolean default false,
@@ -137,7 +143,41 @@ for each row execute function public.touch_updated_at();
 
 create index if not exists leads_created_idx  on public.leads (created_at desc);
 create index if not exists leads_status_idx   on public.leads (status);
+create index if not exists leads_service_idx  on public.leads (service_type, created_at desc);
 create index if not exists leads_tracking_idx on public.leads (tracking_id);
+
+-- Enforce service_type consistency & guarantee zero add-ons on Resume orders
+create or replace function public.normalize_lead_service()
+returns trigger language plpgsql set search_path = public as $$
+declare
+  v_plan_svc text;
+begin
+  if NEW.plan_id is not null then
+    select service_type into v_plan_svc from public.plans where id = NEW.plan_id;
+  end if;
+
+  if v_plan_svc in ('website', 'resume') then
+    NEW.service_type := v_plan_svc;
+  elsif coalesce(NEW.plan_snapshot->>'service_type', '') in ('website', 'resume') then
+    NEW.service_type := NEW.plan_snapshot->>'service_type';
+  elsif coalesce(NEW.plan_snapshot->>'slug', '') like 'resume-%' then
+    NEW.service_type := 'resume';
+  elsif NEW.service_type is null or NEW.service_type not in ('website', 'resume') then
+    NEW.service_type := 'website';
+  end if;
+
+  if NEW.service_type = 'resume' then
+    NEW.addons := '[]'::jsonb;
+  end if;
+
+  return NEW;
+end;
+$$;
+
+drop trigger if exists leads_normalize_service on public.leads;
+create trigger leads_normalize_service
+before insert or update on public.leads
+for each row execute function public.normalize_lead_service();
 
 -- ============================================================================
 -- 3.5. PAYMENTS (Razorpay server-verified payment ledger — anti-fake/anti-replay)
@@ -313,25 +353,33 @@ create table if not exists public.activity_logs (
 --     Isliye ek security-definer function: sirf exact tracking_id + email
 --     match hone par limited, safe columns return karta hai.
 -- ============================================================================
+drop function if exists public.get_lead_status(text, text);
 create or replace function public.get_lead_status(p_tracking_id text, p_email text)
 returns table (
   tracking_id     text,
   full_name       text,
   status          text,
   demo_url        text,
-  advance_amount  integer,
-  final_amount    integer,
+  advance_amount  numeric(10, 2),
+  final_amount    numeric(10, 2),
   advance_paid    boolean,
   final_paid      boolean,
+  advance_paid_at timestamptz,
+  final_paid_at   timestamptz,
   plan_name       text,
+  service_type    text,
   created_at      timestamptz
 )
 language sql security definer set search_path = public as $$
   select l.tracking_id, l.full_name, l.status, l.demo_url,
          l.advance_amount, l.final_amount, l.advance_paid, l.final_paid,
-         coalesce(l.plan_snapshot->>'name', ''), l.created_at
+         l.advance_paid_at, l.final_paid_at,
+         coalesce(l.plan_snapshot->>'name', ''),
+         coalesce(l.service_type, l.plan_snapshot->>'service_type',
+           case when coalesce(l.plan_snapshot->>'slug', '') like 'resume-%' then 'resume' else 'website' end),
+         l.created_at
   from public.leads l
-  where l.tracking_id = p_tracking_id
+  where upper(l.tracking_id) = upper(trim(p_tracking_id))
     and lower(l.email) = lower(trim(p_email))
   limit 1;
 $$;
@@ -356,6 +404,7 @@ declare
   v_lead         public.leads%rowtype;
   v_utr          text := regexp_replace(coalesce(p_utr, ''), '\s+', '', 'g');
   v_stage        text := lower(trim(coalesce(p_stage, '')));
+  v_sum_amt      numeric(10, 2);
   v_total_paise  integer;
   v_first_paise  integer;
   v_second_paise integer;
@@ -371,7 +420,7 @@ begin
 
   select * into v_lead
   from public.leads
-  where tracking_id = upper(trim(p_tracking_id))
+  where upper(tracking_id) = upper(trim(p_tracking_id))
     and lower(email) = lower(trim(p_email))
   limit 1;
 
@@ -393,7 +442,11 @@ begin
     return jsonb_build_object('ok', false, 'error', 'This UTR has already been submitted.');
   end if;
 
-  v_total_paise  := round((coalesce(v_lead.advance_amount, 0) + coalesce(v_lead.final_amount, 0)) * 100);
+  v_sum_amt := coalesce(v_lead.advance_amount, 0) + coalesce(v_lead.final_amount, 0);
+  if v_sum_amt <= 0 then
+    v_sum_amt := coalesce(v_lead.total_amount, 0);
+  end if;
+  v_total_paise  := round(v_sum_amt * 100);
   v_first_paise  := floor(v_total_paise / 2.0);
   v_second_paise := v_total_paise - v_first_paise;
   v_amt_paise    := case when v_stage = 'advance' then v_first_paise else v_second_paise end;
@@ -558,16 +611,25 @@ create policy "admin manage media" on storage.objects
 -- ============================================================================
 -- 10. SEED DATA
 -- ============================================================================
-insert into public.plans (slug,name,price,old_price,delivery_days,pages,features,is_popular,sort_order) values
-('basic','Basic',2499,3999,3,1,
+insert into public.plans (slug,name,service_type,price,old_price,delivery_days,delivery_label,pages,pages_label,badge,features,is_popular,sort_order) values
+('basic','Basic','website',2499,3999,3,null,1,null,null,
  '["Single page portfolio","Mobile + desktop responsive","About, skills, projects, contact","WhatsApp button","Free SSL + Vercel hosting setup","2 revision rounds"]'::jsonb,
  false,1),
-('standard','Standard',4999,7499,4,4,
+('standard','Standard','website',4999,7499,4,null,4,null,'Most Popular',
  '["4 pages (Home, About, Projects, Contact)","Custom colour theme","Working contact form","Resume download button","Basic SEO + Google indexing","Scroll animations","Unlimited demo revisions"]'::jsonb,
  true,2),
-('pro','Pro',8999,12999,6,8,
+('pro','Pro','website',8999,12999,6,null,8,null,null,
  '["Up to 8 pages","Custom design from scratch","Blog or case-study section","Admin panel to edit content","Advanced SEO + analytics","Custom domain setup","1 year free small changes"]'::jsonb,
- false,3)
+ false,3),
+('resume-basic','Basic Resume','resume',49,null,1,'24 hrs',1,'1',null,
+ '["1-page ATS-friendly resume","Clean single-column professional layout","Print-ready PDF file","1 free revision","Delivery in 24 hours"]'::jsonb,
+ false,10),
+('resume-recommended','Recommended Resume','resume',99,null,1,'24 hrs',2,'1–2','Recommended',
+ '["Everything in Basic","100% ATS keyword optimization","Impact-focused role phrasing & metrics","Tailored format for Fresher or Experienced","Editable Word (.docx) + Print-ready PDF","3 free revisions"]'::jsonb,
+ true,20),
+('resume-advance','Advance Resume','resume',149,null,1,'12–24 hrs',2,'1–2',null,
+ '["Everything in Recommended","Full content rewrite & achievement polish","Matching ATS Cover Letter included","LinkedIn headline & About optimization","Priority express delivery (12–24 hrs)","Unlimited revisions for 7 days"]'::jsonb,
+ false,30)
 on conflict (slug) do nothing;
 
 insert into public.addons (name,price,description,sort_order) values
@@ -590,24 +652,28 @@ on conflict (key) do nothing;
 --     Ye function tracking_id + email match hone par SIRF limited fields deta hai.
 --     SECURITY DEFINER = RLS bypass karta hai, par sirf apna data return karta hai.
 -- ============================================================================
+drop function if exists public.track_order(text, text);
 create or replace function public.track_order(p_tracking_id text, p_email text)
 returns table (
   tracking_id  text,
   status       text,
   demo_url     text,
   plan_name    text,
-  total_amount integer,
+  service_type text,
+  total_amount numeric(10, 2),
   advance_paid boolean,
   final_paid   boolean,
   created_at   timestamptz
 )
 language sql security definer set search_path = public as $$
   select l.tracking_id, l.status, l.demo_url,
-         coalesce(l.plan_snapshot->>'name', ''), l.total_amount,
-         l.advance_paid, l.final_paid, l.created_at
+         coalesce(l.plan_snapshot->>'name', ''),
+         coalesce(l.service_type, l.plan_snapshot->>'service_type',
+           case when coalesce(l.plan_snapshot->>'slug', '') like 'resume-%' then 'resume' else 'website' end),
+         l.total_amount, l.advance_paid, l.final_paid, l.created_at
   from public.leads l
-  where l.tracking_id = p_tracking_id
-    and lower(l.email) = lower(p_email)
+  where upper(l.tracking_id) = upper(trim(p_tracking_id))
+    and lower(l.email) = lower(trim(p_email))
   limit 1;
 $$;
 

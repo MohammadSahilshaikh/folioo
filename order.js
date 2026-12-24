@@ -3,7 +3,7 @@ import { boot, $, $$, esc, isEmail, isPhone, toast } from './common.js?v=13';
 import { CONFIG, money, halfSplit, waLink } from './config.js';
 import { attachBotGuard } from './antibot.js';
 import {
-  getPlans, getAddons, uploadFile, insertLead, hasRecentLead, makeTrackingId,
+  getPlans, getAddons, getPlanServiceType, uploadFile, insertLead, hasRecentLead, makeTrackingId,
 } from './supabase-client.js';
 
 boot({ waMessage: 'Hi! I need help with the order form.' });
@@ -11,13 +11,15 @@ boot({ waMessage: 'Hi! I need help with the order form.' });
 /* ============================================================
    STATE
    ============================================================ */
-const RESUME_PLANS = [
+const DEFAULT_RESUME_PLANS = [
   {
     id: null,
     slug: 'resume-basic',
+    service_type: 'resume',
     name: 'Basic Resume',
     price: 49,
-    pages: '1',
+    pages: 1,
+    pages_label: '1',
     delivery_label: '24 hrs',
     is_popular: false,
     features: [
@@ -31,9 +33,11 @@ const RESUME_PLANS = [
   {
     id: null,
     slug: 'resume-recommended',
+    service_type: 'resume',
     name: 'Recommended Resume',
     price: 99,
-    pages: '1–2',
+    pages: 2,
+    pages_label: '1–2',
     delivery_label: '24 hrs',
     is_popular: true,
     badge: 'Recommended',
@@ -49,9 +53,11 @@ const RESUME_PLANS = [
   {
     id: null,
     slug: 'resume-advance',
+    service_type: 'resume',
     name: 'Advance Resume',
     price: 149,
-    pages: '1–2',
+    pages: 2,
+    pages_label: '1–2',
     delivery_label: '12–24 hrs',
     is_popular: false,
     features: [
@@ -65,7 +71,8 @@ const RESUME_PLANS = [
   },
 ];
 
-let plans = [];
+let websitePlans = [];
+let resumePlans = DEFAULT_RESUME_PLANS;
 let addons = [];
 let serviceType = 'website'; // 'website' (default) | 'resume'
 let chosenPlanSlug = null;
@@ -81,7 +88,7 @@ const TOTAL_STEPS = 3;
 const AUTOSAVE_KEY = 'pf-order-draft';
 
 function activePlans() {
-  return serviceType === 'resume' ? RESUME_PLANS : plans;
+  return serviceType === 'resume' ? resumePlans : websitePlans;
 }
 
 function moveServiceSlider() {
@@ -110,21 +117,25 @@ function applyServiceUI() {
    BOOT: load plans + addons, restore draft
    ============================================================ */
 (async function init() {
-  plans = await getPlans();
+  const allPlans = await getPlans();
+  websitePlans = allPlans.filter(p => getPlanServiceType(p) === 'website');
+  const dbResumePlans = allPlans.filter(p => getPlanServiceType(p) === 'resume');
+  resumePlans = dbResumePlans.length ? dbResumePlans : DEFAULT_RESUME_PLANS;
   addons = await getAddons();
 
   const params = new URLSearchParams(location.search);
   const urlPlan = params.get('plan');
   const urlSvc = (params.get('service') || '').toLowerCase();
 
-  lastWebsiteSlug = plans.find(p => p.is_popular)?.slug || plans[0]?.slug;
+  lastWebsiteSlug = websitePlans.find(p => p.is_popular)?.slug || websitePlans[0]?.slug;
+  lastResumeSlug = resumePlans.find(p => p.is_popular)?.slug || resumePlans[0]?.slug || 'resume-recommended';
   if (urlSvc === 'resume' || (urlPlan && urlPlan.startsWith('resume-'))) {
     serviceType = 'resume';
-    if (urlPlan && RESUME_PLANS.some(r => r.slug === urlPlan)) lastResumeSlug = urlPlan;
+    if (urlPlan && resumePlans.some(r => r.slug === urlPlan)) lastResumeSlug = urlPlan;
     chosenPlanSlug = lastResumeSlug;
   } else {
     serviceType = 'website';
-    if (urlPlan && plans.some(p => p.slug === urlPlan)) lastWebsiteSlug = urlPlan;
+    if (urlPlan && websitePlans.some(p => p.slug === urlPlan)) lastWebsiteSlug = urlPlan;
     chosenPlanSlug = lastWebsiteSlug;
   }
   (params.get('addons') || '').split(',').filter(Boolean).forEach(id => chosenAddons.add(id));
@@ -146,8 +157,8 @@ $$('#serviceSwitch .svc-tab').forEach(btn => {
 
     serviceType = next;
     chosenPlanSlug = serviceType === 'resume'
-      ? (lastResumeSlug || 'resume-recommended')
-      : (lastWebsiteSlug || plans.find(p => p.is_popular)?.slug || plans[0]?.slug);
+      ? (lastResumeSlug || resumePlans.find(p => p.is_popular)?.slug || resumePlans[0]?.slug)
+      : (lastWebsiteSlug || websitePlans.find(p => p.is_popular)?.slug || websitePlans[0]?.slug);
 
     applyServiceUI();
     renderPlans();
@@ -171,10 +182,12 @@ function renderPlans() {
   }
   box.innerHTML = list.map(p => {
     const on = p.slug === chosenPlanSlug;
-    const pageTxt = p.pages ? `${esc(p.pages)} ${String(p.pages) === '1' ? 'page' : 'pages'}` : '';
+    const pageVal = p.pages_label || p.pages;
+    const pageTxt = pageVal ? `${esc(pageVal)} ${String(pageVal) === '1' ? 'page' : 'pages'}` : '';
     const timeTxt = p.delivery_label ? esc(p.delivery_label) : (p.delivery_days ? `${esc(p.delivery_days)} days` : '');
     const meta = [pageTxt, timeTxt].filter(Boolean).join(' · ');
-    const badgeHtml = p.badge ? `<span class="plan-badge">${esc(p.badge)}</span>` : '';
+    const badgeLabel = p.badge || (serviceType === 'resume' && p.is_popular ? 'Recommended' : '');
+    const badgeHtml = badgeLabel ? `<span class="plan-badge">${esc(badgeLabel)}</span>` : '';
     return `<label class="plan-pick${on ? ' is-chosen' : ''}">
       <input type="radio" name="planPick" value="${esc(p.slug)}" ${on ? 'checked' : ''}>
       <div style="width:100%">
@@ -244,9 +257,10 @@ function currentTotal() {
 function updateSplit() {
   const total = currentTotal();
   const split = halfSplit(total);
+  const finalLabel = serviceType === 'resume' ? 'on delivery' : 'at hosting';
   const box = $('#splitBox');
   box.innerHTML = total
-    ? `<span>Total <b>${money(total)}</b></span><span>${money(split.first)} after demo · ${money(split.second)} at hosting</span>`
+    ? `<span>Total <b>${money(total)}</b></span><span>${money(split.first)} after demo · ${money(split.second)} ${finalLabel}</span>`
     : `<span>Choose a plan to see total</span>`;
   box.classList.remove('is-flash');
   void box.offsetWidth;
@@ -441,7 +455,7 @@ function renderReview() {
       <h3>${serviceType === 'resume' ? 'Resume Plan' : 'Plan'} <button type="button" data-goto="1">Edit</button></h3>
       <div class="rev-line"><b>Plan:</b> ${esc(p?.name || '-')} - ${money(p?.price || 0)}</div>
       ${serviceType === 'resume' ? '' : `<div class="rev-line"><b>Add-ons:</b> ${esc(addonNames)}</div>`}
-      <div class="rev-line"><b>Total:</b> ${money(total)} (${money(split.first)} after demo, ${money(split.second)} at hosting)</div>
+      <div class="rev-line"><b>Total:</b> ${money(total)} (${money(split.first)} after demo, ${money(split.second)} ${serviceType === 'resume' ? 'on delivery' : 'at hosting'})</div>
     </div>
     <div class="rev-block">
       <h3>Details <button type="button" data-goto="2">Edit</button></h3>
@@ -480,9 +494,9 @@ function restoreDraft() {
     if (!params.get('service') && !params.get('plan')) {
       if (savedSvc === 'resume' || (plan && String(plan).startsWith('resume-'))) {
         serviceType = 'resume';
-        if (RESUME_PLANS.some(r => r.slug === plan)) lastResumeSlug = plan;
+        if (resumePlans.some(r => r.slug === plan)) lastResumeSlug = plan;
         chosenPlanSlug = lastResumeSlug;
-      } else if (plan && plans.some(p => p.slug === plan)) {
+      } else if (plan && websitePlans.some(p => p.slug === plan)) {
         serviceType = 'website';
         lastWebsiteSlug = plan;
         chosenPlanSlug = plan;
@@ -558,9 +572,10 @@ form.addEventListener('submit', async (e) => {
     email, whatsapp,
     city: (d.city || '').trim() || null,
     source: 'website',
+    service_type: serviceType,
 
     plan_id: plan?.id || null,
-    plan_snapshot: plan || null,
+    plan_snapshot: plan ? { ...plan, service_type: serviceType } : null,
     addons: serviceType === 'resume' ? [] : addons.filter(a => chosenAddons.has(a.id)),
     total_amount: total,
     advance_amount: split.first,

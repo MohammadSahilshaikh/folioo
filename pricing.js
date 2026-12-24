@@ -15,7 +15,7 @@ const chosenAddons = new Set();
 async function renderPlans() {
   const grid = $('#plansGrid');
   grid.innerHTML = skeleton(3, 380);
-  plans = await getPlans();
+  plans = await getPlans({ serviceType: 'website' });
 
   if (!plans.length) {
     grid.innerHTML = `<div class="card"><h3>Plans unavailable</h3>

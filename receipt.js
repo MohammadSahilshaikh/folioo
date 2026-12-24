@@ -20,7 +20,7 @@ export function openPaymentReceipt({
   trackingId,
   clientName = 'Client',
   clientEmail = '',
-  planName = 'Website Build',
+  planName = 'PixelForge Order',
   stageLabel = '50% Advance',
   amount = 0,
   utr = '',

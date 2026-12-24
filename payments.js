@@ -2,7 +2,7 @@
 import { guard, $, esc, toast, fmtDateTime, confirmModal } from './shell.js?v=5';
 import { money } from './config.js';
 import { openPaymentReceipt } from './receipt.js';
-import { adminListPayments, adminSetPaymentStatus } from './supabase-client.js';
+import { adminListPayments, adminSetPaymentStatus, adminGetLeadsByTrackingIds, getLeadServiceType } from './supabase-client.js';
 
 const profile = await guard('Payments');
 if (!profile) throw new Error('not authorized');
@@ -10,6 +10,7 @@ if (!profile) throw new Error('not authorized');
 let search = '';
 let status = 'all';
 let currentItems = [];
+let leadsMap = {};
 
 const tbody = $('#payBody');
 
@@ -17,6 +18,7 @@ async function load() {
   tbody.innerHTML = `<tr><td colspan="9" class="adm-empty">Loading payments...</td></tr>`;
   const items = await adminListPayments({ search, status });
   currentItems = items;
+  leadsMap = await adminGetLeadsByTrackingIds(items.map(p => p.tracking_id));
 
   const verifiedRows = items.filter(p => p.status === 'verified');
   const verifiedTotal = verifiedRows.reduce((s, p) => s + Number(p.amount_rupees || 0), 0);
@@ -31,10 +33,17 @@ async function load() {
     return;
   }
 
-  tbody.innerHTML = items.map(p => `
+  tbody.innerHTML = items.map(p => {
+    const lead = leadsMap[p.tracking_id];
+    const planName = lead?.plan_snapshot?.name || '';
+    const svc = lead ? getLeadServiceType(lead) : '';
+    return `
     <tr data-id="${esc(p.id)}">
       <td style="white-space:nowrap;font-size:.8rem;color:var(--muted)">${fmtDateTime(p.created_at)}</td>
-      <td><code>${esc(p.tracking_id)}</code></td>
+      <td>
+        <code>${esc(p.tracking_id)}</code>
+        ${planName ? `<div style="font-size:.72rem;color:var(--muted);margin-top:2px">${esc(planName)}${svc === 'resume' ? ' · Resume' : ''}</div>` : ''}
+      </td>
       <td>${esc(p.email)}</td>
       <td><span class="badge badge-${esc(p.stage)}">${p.stage === 'final' ? 'Final 50%' : 'Advance 50%'}</span></td>
       <td><b>${money(p.amount_rupees)}</b></td>
@@ -52,7 +61,8 @@ async function load() {
         ${p.status !== 'verified' ? `<button class="adm-btn adm-btn-ok js-verify" type="button" data-id="${esc(p.id)}">Verify &amp; Mark Paid</button>` : ''}
         ${p.status !== 'rejected' ? `<button class="adm-btn adm-btn-danger js-reject" type="button" data-id="${esc(p.id)}" style="margin-left:4px">Reject</button>` : ''}
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 
   tbody.querySelectorAll('.js-copy').forEach(b => {
     b.addEventListener('click', async () => {
@@ -69,11 +79,12 @@ async function load() {
     b.addEventListener('click', () => {
       const p = currentItems.find(x => String(x.id) === String(b.dataset.id));
       if (!p) return;
+      const lead = leadsMap[p.tracking_id];
       openPaymentReceipt({
         trackingId: p.tracking_id,
-        clientName: p.email,
+        clientName: lead?.full_name || p.email,
         clientEmail: p.email,
-        planName: 'PixelForge Website Order',
+        planName: lead?.plan_snapshot?.name || 'PixelForge Order',
         stageLabel: p.stage === 'final' ? 'Final 50%' : '50% Advance',
         amount: p.amount_rupees,
         utr: p.razorpay_payment_id,

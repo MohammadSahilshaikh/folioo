@@ -36,10 +36,36 @@ export async function safe(promise, fallback = null) {
   }
 }
 
+/* ---------- Service type helpers (works before & after SQL migration) ---------- */
+function isMissingColErr(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return code === 'PGRST204' || code === '42703' || msg.includes('schema cache') || msg.includes('column');
+}
+
+export function getPlanServiceType(p) {
+  if (!p) return 'website';
+  if (p.service_type === 'resume' || p.service_type === 'website') return p.service_type;
+  return String(p.slug || '').toLowerCase().startsWith('resume-') ? 'resume' : 'website';
+}
+
+export function getLeadServiceType(l) {
+  if (!l) return 'website';
+  if (l.service_type === 'resume' || l.service_type === 'website') return l.service_type;
+  const snapSvc = l.plan_snapshot?.service_type;
+  if (snapSvc === 'resume' || snapSvc === 'website') return snapSvc;
+  const snapSlug = String(l.plan_snapshot?.slug || '').toLowerCase();
+  if (snapSlug.startsWith('resume-')) return 'resume';
+  const planName = String(l.plan_name || l.plan_snapshot?.name || '').toLowerCase();
+  return planName.includes('resume') ? 'resume' : 'website';
+}
+
 /* ---------- Cached fetchers jo poori site use karti hai ---------- */
 
-export async function getPlans() {
-  return await safe(sb.from('plans').select('*').eq('is_active', true).order('sort_order'), []);
+export async function getPlans({ serviceType = 'all' } = {}) {
+  const rows = await safe(sb.from('plans').select('*').eq('is_active', true).order('sort_order'), []);
+  if (serviceType === 'all') return rows;
+  return rows.filter(p => getPlanServiceType(p) === serviceType);
 }
 
 export async function getAddons() {
@@ -153,9 +179,20 @@ export async function uploadFile(bucket, path, file, onProgress) {
   }
 }
 
-/* ---------- Lead insert (order.html submit) ---------- */
+/* ---------- Lead insert (order.html submit, zero-downtime fallback) ---------- */
 export async function insertLead(payload) {
-  return await safe(sb.from('leads').insert(payload).select().single(), null);
+  try {
+    let { data, error } = await sb.from('leads').insert(payload).select().single();
+    if (error && 'service_type' in payload && isMissingColErr(error)) {
+      const { service_type, ...legacy } = payload;
+      ({ data, error } = await sb.from('leads').insert(legacy).select().single());
+    }
+    if (error) { console.warn('[supabase]', error.message); return null; }
+    return data || null;
+  } catch (e) {
+    console.warn('[supabase] network', e);
+    return null;
+  }
 }
 
 /* ---------- Contact message insert ---------- */
@@ -254,19 +291,44 @@ export async function adminRecentMessages(limit = 5) {
 }
 
 /* ---------- Leads (admin CRUD) ---------- */
-export async function adminListLeads({ search = '', status = 'all', offset = 0, limit = 20 } = {}) {
+export async function adminListLeads({ search = '', status = 'all', service = 'all', offset = 0, limit = 20 } = {}) {
   try {
-    let q = sb.from('leads').select('*', { count: 'exact' }).order('created_at', { ascending: false });
-    if (status !== 'all') q = q.eq('status', status);
-    if (search.trim()) {
-      const s = safeFilterVal(search);
-      if (s) q = q.or(`full_name.ilike.%${s}%,email.ilike.%${s}%,whatsapp.ilike.%${s}%,tracking_id.ilike.%${s}%`);
+    const buildQuery = (withServiceFilter) => {
+      let q = sb.from('leads').select('*', { count: 'exact' }).order('created_at', { ascending: false });
+      if (status !== 'all') q = q.eq('status', status);
+      if (withServiceFilter && service !== 'all') q = q.eq('service_type', service);
+      if (search.trim()) {
+        const s = safeFilterVal(search);
+        if (s) q = q.or(`full_name.ilike.%${s}%,email.ilike.%${s}%,whatsapp.ilike.%${s}%,tracking_id.ilike.%${s}%`);
+      }
+      return q;
+    };
+
+    let res = await buildQuery(true).range(offset, offset + limit - 1);
+    if (res.error && service !== 'all' && isMissingColErr(res.error)) {
+      const fallback = await buildQuery(false).range(0, 999);
+      if (fallback.error) { console.warn('[supabase]', fallback.error.message); return { items: [], total: 0 }; }
+      const filtered = (fallback.data || []).filter(l => getLeadServiceType(l) === service);
+      return { items: filtered.slice(offset, offset + limit), total: filtered.length };
     }
-    q = q.range(offset, offset + limit - 1);
-    const { data, error, count } = await q;
-    if (error) { console.warn('[supabase]', error.message); return { items: [], total: 0 }; }
-    return { items: data || [], total: count || 0 };
+    if (res.error) { console.warn('[supabase]', res.error.message); return { items: [], total: 0 }; }
+    return { items: res.data || [], total: res.count || 0 };
   } catch (e) { console.warn(e); return { items: [], total: 0 }; }
+}
+
+export async function adminGetLeadsByTrackingIds(trackingIds = []) {
+  const clean = [...new Set(trackingIds.map(x => String(x || '').trim()).filter(Boolean))];
+  if (!clean.length) return {};
+  try {
+    let { data, error } = await sb.from('leads').select('tracking_id, full_name, plan_snapshot, service_type').in('tracking_id', clean);
+    if (error && isMissingColErr(error)) {
+      ({ data, error } = await sb.from('leads').select('tracking_id, full_name, plan_snapshot').in('tracking_id', clean));
+    }
+    if (error) { console.warn('[supabase]', error.message); return {}; }
+    const map = {};
+    (data || []).forEach(r => { map[r.tracking_id] = r; });
+    return map;
+  } catch (e) { console.warn(e); return {}; }
 }
 
 export async function adminUpdateLead(id, patch) {
@@ -356,7 +418,19 @@ export async function adminListPlans() {
 }
 export async function adminUpsertPlan(row) {
   localStorage.removeItem('pf:plans');
-  return await safe(sb.from('plans').upsert(row).select().single(), null);
+  try {
+    let { data, error } = await sb.from('plans').upsert(row).select().single();
+    if (error && isMissingColErr(error)) {
+      const { service_type, badge, delivery_label, pages_label, ...legacy } = row;
+      ({ data, error } = await sb.from('plans').upsert(legacy).select().single());
+      if (!error && data) return { ...data, _migrationNeeded: true };
+    }
+    if (error) { console.warn('[supabase]', error.message); return null; }
+    return data || null;
+  } catch (e) {
+    console.warn('[supabase] network', e);
+    return null;
+  }
 }
 export async function adminDeletePlan(id) {
   localStorage.removeItem('pf:plans');

@@ -4,7 +4,7 @@ import { boot, $, esc, safeUrl, isEmail, toast, copy } from './common.js?v=13';
 import { CONFIG, money, halfSplit, upiLink, waLink } from './config.js';
 import { openPaymentReceipt } from './receipt.js';
 import { attachBotGuard } from './antibot.js';
-import { getLeadStatus, submitUpiUtr } from './supabase-client.js';
+import { getLeadStatus, submitUpiUtr, getLeadServiceType } from './supabase-client.js';
 
 boot({ waMessage: 'Hi! I want to check my order status.' });
 
@@ -41,16 +41,18 @@ boot({ waMessage: 'Hi! I want to check my order status.' });
   }, { passive: true });
 })();
 
-const STAGES = [
-  { key: 'new',          label: 'Order received',   desc: 'We have received your details' },
-  { key: 'in_progress',  label: 'Designing',        desc: 'We are building your website' },
-  { key: 'demo_sent',    label: 'Demo ready',       desc: 'Live demo link sent' },
-  { key: 'advance_paid', label: '50% Advance Paid', desc: 'Half payment received & verified' },
-  { key: 'revisions',    label: 'Revisions',        desc: 'Making your requested changes' },
-  { key: 'approved',     label: 'Approved',         desc: 'Final design approved' },
-  { key: 'final_paid',   label: '50% Final Paid',   desc: 'Final payment verified — complete' },
-  { key: 'live',         label: 'Live',             desc: 'Website is live on your domain' },
-];
+function getStages(isResume) {
+  return [
+    { key: 'new',          label: 'Order received',   desc: 'We have received your details' },
+    { key: 'in_progress',  label: isResume ? 'Crafting resume' : 'Designing', desc: isResume ? 'We are building your ATS-optimized resume' : 'We are building your website' },
+    { key: 'demo_sent',    label: 'Demo ready',       desc: isResume ? 'Draft preview sent for review' : 'Live demo link sent' },
+    { key: 'advance_paid', label: '50% Advance Paid', desc: 'Half payment received & verified' },
+    { key: 'revisions',    label: 'Revisions',        desc: 'Making your requested changes' },
+    { key: 'approved',     label: 'Approved',         desc: isResume ? 'Final resume approved' : 'Final design approved' },
+    { key: 'final_paid',   label: '50% Final Paid',   desc: 'Final payment verified — complete' },
+    { key: 'live',         label: isResume ? 'Delivered' : 'Live', desc: isResume ? 'Final PDF / Word resume delivered' : 'Website is live on your domain' },
+  ];
+}
 
 function stageIndex(status) {
   const map = {
@@ -66,13 +68,13 @@ function stageIndex(status) {
   return map[status] ?? 0;
 }
 
-function statusLabel(status) {
+function statusLabel(status, isResume = false) {
   const map = {
     new: 'Order received', contacted: 'Contacted',
-    in_progress: 'Designing', demo_sent: 'Demo ready',
+    in_progress: isResume ? 'Crafting resume' : 'Designing', demo_sent: 'Demo ready',
     advance_paid: '50% Advance Paid', revisions: 'Making revisions',
     approved: 'Approved — Final 50% Due', final_paid: 'Complete (100% Paid)',
-    live: 'Live & Complete', cancelled: 'Cancelled',
+    live: isResume ? 'Delivered & Complete' : 'Live & Complete', cancelled: 'Cancelled',
   };
   return map[status] || status;
 }
@@ -162,6 +164,8 @@ async function loadAndRenderOrder(tid, email) {
     return;
   }
 
+  const isResume = getLeadServiceType(lead) === 'resume';
+  const stages = getStages(isResume);
   const statusKey = String(lead.status || '').trim().toLowerCase();
   const idx = stageIndex(statusKey);
   const exactTotal = Number(lead.advance_amount || 0) + Number(lead.final_amount || 0);
@@ -174,21 +178,21 @@ async function loadAndRenderOrder(tid, email) {
       ? 'final'
       : '';
 
-  const stepsHtml = STAGES.map((s, i) => `
+  const stepsHtml = stages.map((s, i) => `
     <div class="pstep ${i < idx ? 'done' : i === idx ? 'now' : ''}">
       <span class="pdot">${i < idx ? '✓' : ''}</span>
       <div class="ptext"><b>${esc(s.label)}</b><span>${esc(s.desc)}</span></div>
     </div>`).join('');
 
-  const pct = Math.round(((idx + 1) / STAGES.length) * 100);
+  const pct = Math.round(((idx + 1) / stages.length) * 100);
 
   result.innerHTML = `
     <div class="card" style="margin-top:20px">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <span class="status-badge">${esc(statusLabel(lead.status))}</span>
+        <span class="status-badge">${esc(statusLabel(lead.status, isResume))}</span>
         ${fullyPaid ? `<span style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;background:#ECFDF5;border:1px solid #6EE7B7;color:#065F46;font-size:.78rem;font-weight:700;">✅ Payment Verified · Complete</span>` : ''}
       </div>
-      <h3 style="margin-top:16px">${esc(lead.full_name)} — ${esc(lead.plan_name || 'Website')}</h3>
+      <h3 style="margin-top:16px">${esc(lead.full_name)} — ${esc(lead.plan_name || (isResume ? 'ATS Resume' : 'Website'))}</h3>
       <p style="margin:4px 0 0;font-size:.82rem;color:var(--muted);">Tracking ID: <code>${esc(lead.tracking_id)}</code></p>
 
       <div class="tk-prog-bar-wrap">
@@ -198,12 +202,12 @@ async function loadAndRenderOrder(tid, email) {
 
       <div class="progress-track">${stepsHtml}</div>
 
-      ${safeUrl(lead.demo_url) ? `<a class="btn btn-primary btn-full" href="${esc(safeUrl(lead.demo_url))}" target="_blank" rel="noopener noreferrer" style="margin-top:20px">View live demo</a>` : ''}
+      ${safeUrl(lead.demo_url) ? `<a class="btn btn-primary btn-full" href="${esc(safeUrl(lead.demo_url))}" target="_blank" rel="noopener noreferrer" style="margin-top:20px">${isResume ? 'View resume draft' : 'View live demo'}</a>` : ''}
 
       <div style="margin-top:20px">
         <div class="money-row"><span>50% Advance (after demo)</span>
           <span class="${lead.advance_paid ? 'paid' : 'unpaid'}">${money(split.first)} ${lead.advance_paid ? '· Verified ✅' : '· Pending'}</span></div>
-        <div class="money-row"><span>50% Final (at hosting)</span>
+        <div class="money-row"><span>50% Final (${isResume ? 'on delivery' : 'at hosting'})</span>
           <span class="${lead.final_paid ? 'paid' : 'unpaid'}">${money(split.second)} ${lead.final_paid ? '· Verified ✅' : '· Pending'}</span></div>
       </div>
 
@@ -217,7 +221,7 @@ async function loadAndRenderOrder(tid, email) {
 
       <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
         <a class="btn" href="${waLink('Need an update on order, ID: ' + lead.tracking_id)}" target="_blank" rel="noopener noreferrer" style="width:100%">Chat on WhatsApp</a>
-        ${fullyPaid || idx >= 4 ? `<a class="btn btn-primary" href="${waLink('Hi! I want to leave a review for my website (ID: ' + lead.tracking_id + '):\n\nMy Rating (out of 5): \nMy Review: ')}" target="_blank" rel="noopener noreferrer" style="width:100%; background: linear-gradient(120deg, #F59E0B, #FBBF24); box-shadow: 0 10px 26px -14px #F59E0B; border:none; color:#12121B !important;">🌟 Write a Review</a>` : ''}
+        ${fullyPaid || idx >= 4 ? `<a class="btn btn-primary" href="${waLink('Hi! I want to leave a review for my ' + (isResume ? 'resume' : 'website') + ' (ID: ' + lead.tracking_id + '):\n\nMy Rating (out of 5): \nMy Review: ')}" target="_blank" rel="noopener noreferrer" style="width:100%; background: linear-gradient(120deg, #F59E0B, #FBBF24); box-shadow: 0 10px 26px -14px #F59E0B; border:none; color:#12121B !important;">🌟 Write a Review</a>` : ''}
       </div>
     </div>`;
 
@@ -225,7 +229,7 @@ async function loadAndRenderOrder(tid, email) {
     trackingId: lead.tracking_id,
     clientName: lead.full_name,
     clientEmail: email,
-    planName: lead.plan_name || 'Website Build',
+    planName: lead.plan_name || (isResume ? 'ATS Resume Plan' : 'Website Build'),
     stageLabel: '50% Advance',
     amount: split.first,
     paidAt: lead.advance_paid_at,
@@ -235,7 +239,7 @@ async function loadAndRenderOrder(tid, email) {
     trackingId: lead.tracking_id,
     clientName: lead.full_name,
     clientEmail: email,
-    planName: lead.plan_name || 'Website Build',
+    planName: lead.plan_name || (isResume ? 'ATS Resume Plan' : 'Website Build'),
     stageLabel: 'Final 50%',
     amount: split.second,
     paidAt: lead.final_paid_at,
