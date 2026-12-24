@@ -13,7 +13,7 @@ Use this checklist before directing real paying clients to the live website.
 - [x] All 10 admin HTML pages verified to have `<meta name="robots" content="noindex, nofollow">`
 
 ## Manual Items Required Before Taking Live Orders
-1. **Buy & connect your domain** — replace `https://your-domain.com` across HTML canonical/OG tags, `index.html` JSON-LD, `robots.txt`, `sitemap.xml`, and `schema.sql` (`track_url`).
+1. **Custom domain (later)** — currently configured for `https://folioo-omega.vercel.app`. Replace it once you buy a custom domain.
 2. **EmailJS key rotation & Vault** — rotate the old EmailJS private key from commit `e7c2a53`, store the new key in Supabase Vault as `emailjs_access_token`, and create distinct EmailJS templates for admin vs client notifications in `config.js`.
 3. **Real business email & social links** — update `CONFIG.EMAIL` and `CONFIG.SOCIALS` in `config.js` (or via Admin → Settings / Content).
 4. **Optional Cloudflare Turnstile CAPTCHA** — create a free Turnstile widget for your domain and paste the public Site Key into `CONFIG.TURNSTILE_SITE_KEY` in `config.js` (widget renders automatically on forms).

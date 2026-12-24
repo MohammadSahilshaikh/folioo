@@ -16,4 +16,4 @@ Disallow: /thank-you.html
 Disallow: /track.html
 Disallow: /_admin_scratch_backup_/
 
-Sitemap: https://your-domain.com/sitemap.xml
+Sitemap: https://folioo-omega.vercel.app/sitemap.xml

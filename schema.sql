@@ -684,7 +684,7 @@ begin
       'total', NEW.total_amount,
       'advance', NEW.advance_amount,
       'final', NEW.final_amount,
-      'track_url', 'https://your-domain.com/track.html?id=' || NEW.tracking_id
+      'track_url', 'https://folioo-omega.vercel.app/track.html?id=' || NEW.tracking_id
     )
   );
 
