@@ -1,5 +1,5 @@
 // index.js - home page. Plans, work, reviews lazy load hote hain; FAQ content-driven hai.
-import { boot, $, esc, safeUrl } from './common.js?v=12';
+import { boot, $, esc, safeUrl } from './common.js?v=13';
 import { money, waLink } from './config.js';
 import { getPlans, getProjects, getReviews, getContent, getSettings, sb } from './supabase-client.js';
 import { lazySection, skeleton, initReveal, initImages } from './lazy.js';

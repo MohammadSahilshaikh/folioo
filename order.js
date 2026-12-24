@@ -1,5 +1,5 @@
 // order.js - 3-step wizard: plan → details+uploads → confirm.
-import { boot, $, $$, esc, isEmail, isPhone, toast } from './common.js?v=12';
+import { boot, $, $$, esc, isEmail, isPhone, toast } from './common.js?v=13';
 import { CONFIG, money, halfSplit, waLink } from './config.js';
 import { attachBotGuard } from './antibot.js';
 import {

@@ -1,6 +1,6 @@
 // work.js — Full 3D animated showcase: sliding pill filters, search,
 // interactive 3D tilt grid, 3D coverflow deck mode, & live preview modal.
-import { boot, $, $$, esc, safeUrl } from './common.js?v=12';
+import { boot, $, $$, esc, safeUrl } from './common.js?v=13';
 import { getProjectsPage, sb } from './supabase-client.js';
 import { skeleton, initReveal, initImages } from './lazy.js';
 

@@ -1,5 +1,5 @@
 // pricing.js - full plan grid + live add-on calculator.
-import { boot, $, $$, esc } from './common.js?v=12';
+import { boot, $, $$, esc } from './common.js?v=13';
 import { money, halfSplit } from './config.js';
 import { getPlans, getAddons } from './supabase-client.js';
 import { skeleton, initReveal } from './lazy.js';

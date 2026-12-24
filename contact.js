@@ -1,5 +1,5 @@
 // contact.js
-import { boot, $, $$, esc, safeUrl, isEmail, isPhone, toast, icon } from './common.js?v=12';
+import { boot, $, $$, esc, safeUrl, isEmail, isPhone, toast, icon } from './common.js?v=13';
 import { CONFIG, waLink } from './config.js';
 import { attachBotGuard } from './antibot.js';
 import { insertMessage, getSettings } from './supabase-client.js';

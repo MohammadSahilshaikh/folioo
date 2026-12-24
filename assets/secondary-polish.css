@@ -1,0 +1,95 @@
+/* ==========================================================================
+   PixelForge Secondary Pages — Unified Clean Polish (assets/secondary-polish.css)
+   Applies calm slate-blue radial aurora, steady elevated glass cards, flowing
+   blue-cyan-emerald top accent line, & crisp spacing to Pricing, Reviews,
+   Thank-You, Privacy & Terms pages. Zero wobble, zero blink.
+   ========================================================================== */
+
+body[data-page="pricing.html"],
+body[data-page="reviews.html"],
+body[data-page="thank-you.html"],
+body[data-page="privacy.html"],
+body[data-page="terms.html"] {
+  background:
+    radial-gradient(820px 460px at 84% -6%, rgba(56, 189, 248, 0.16), transparent 65%),
+    radial-gradient(680px 420px at 10% 14%, rgba(37, 99, 235, 0.11), transparent 64%),
+    radial-gradient(560px 360px at 86% 78%, rgba(16, 185, 129, 0.08), transparent 66%),
+    #E2E8F0 !important;
+  color: #0F172A;
+}
+
+body[data-page="pricing.html"] .card,
+body[data-page="reviews.html"] .card,
+body[data-page="thank-you.html"] .card,
+body[data-page="privacy.html"] .card,
+body[data-page="terms.html"] .card,
+body[data-page="thank-you.html"] .ty-card,
+body[data-page="privacy.html"] .legal-card,
+body[data-page="terms.html"] .legal-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(37, 99, 235, 0.14) !important;
+  box-shadow:
+    0 20px 44px -24px rgba(15, 23, 42, 0.28),
+    0 4px 12px -6px rgba(37, 99, 235, 0.1) !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease;
+}
+
+body[data-page="pricing.html"] .card::before,
+body[data-page="reviews.html"] .card::before,
+body[data-page="thank-you.html"] .card::before,
+body[data-page="privacy.html"] .card::before,
+body[data-page="terms.html"] .card::before,
+body[data-page="thank-you.html"] .ty-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #1D4ED8 0%, #38BDF8 50%, #10B981 100%);
+  background-size: 200% auto;
+  animation: sp-bar-flow 4.8s linear infinite;
+}
+
+@media (hover: hover) {
+  body[data-page="pricing.html"] .card:hover,
+  body[data-page="reviews.html"] .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(37, 99, 235, 0.36) !important;
+    box-shadow: 0 26px 52px -22px rgba(37, 99, 235, 0.28) !important;
+  }
+}
+
+/* Pricing featured card glow */
+body[data-page="pricing.html"] .plan.pop,
+body[data-page="pricing.html"] .card.featured {
+  border: 2px solid #2563EB !important;
+  box-shadow: 0 24px 52px -20px rgba(37, 99, 235, 0.34) !important;
+}
+
+/* Headings crispness */
+body[data-page="pricing.html"] h1,
+body[data-page="reviews.html"] h1,
+body[data-page="thank-you.html"] h1,
+body[data-page="privacy.html"] h1,
+body[data-page="terms.html"] h1 {
+  color: #020617 !important;
+  letter-spacing: -0.025em;
+}
+
+@keyframes sp-bar-flow {
+  from { background-position: 0% center; }
+  to   { background-position: 200% center; }
+}
+
+html[data-motion="reduced"] body[data-page] .card::before {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page] .card::before {
+    animation: none !important;
+  }
+}

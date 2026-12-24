@@ -1,6 +1,6 @@
 // track.js — Tracking ID + email lookup via secure RPC (get_lead_status)
 // + Direct PhonePe / UPI Dynamic QR (exact 50% auto-filled) + 12-digit UTR submission.
-import { boot, $, esc, safeUrl, isEmail, toast, copy } from './common.js?v=12';
+import { boot, $, esc, safeUrl, isEmail, toast, copy } from './common.js?v=13';
 import { CONFIG, money, halfSplit, upiLink, waLink } from './config.js';
 import { openPaymentReceipt } from './receipt.js';
 import { attachBotGuard } from './antibot.js';

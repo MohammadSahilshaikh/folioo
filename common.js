@@ -496,11 +496,24 @@ function applySiteSettings(s) {
   }
 }
 
+/* ================= Vercel Web Analytics (production only) ================= */
+function initAnalytics() {
+  if (/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) return;
+  if (document.getElementById('pf-va-script')) return;
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  const s = document.createElement('script');
+  s.id = 'pf-va-script';
+  s.defer = true;
+  s.src = '/_vercel/insights/script.js';
+  document.head.appendChild(s);
+}
+
 /* ================= Boot ================= */
 export async function boot({ waMessage, chrome = true } = {}) {
   document.body.dataset.page = currentPage();
   initTheme();
   initMotion();
+  initAnalytics();
 
   if (chrome) {
     const mq = matchMedia('(max-width: 767px)');
