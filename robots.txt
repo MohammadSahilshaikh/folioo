@@ -1,19 +1,8 @@
 User-agent: *
 Allow: /
 
-# Admin & internal pages
-Disallow: /login.html
-Disallow: /dashboard.html
-Disallow: /leads.html
-Disallow: /payments.html
-Disallow: /projects.html
-Disallow: /plans.html
-Disallow: /messages.html
-Disallow: /content.html
-Disallow: /settings.html
-Disallow: /admin-reviews.html
+# Private customer utility pages (admin pages use meta noindex, nofollow)
 Disallow: /thank-you.html
 Disallow: /track.html
-Disallow: /_admin_scratch_backup_/
 
 Sitemap: https://folioo-omega.vercel.app/sitemap.xml

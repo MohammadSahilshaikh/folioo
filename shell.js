@@ -83,13 +83,34 @@ function buildSidebar(profile) {
   overlay.addEventListener('click', closeSidebar);
   $id('admLogout').addEventListener('click', async () => {
     await adminSignOut();
-    location.href = 'login.html';
+    location.replace('login.html');
   });
+  syncSidebarA11y();
+  matchMedia('(max-width: 900px)').addEventListener?.('change', syncSidebarA11y);
 }
 
-function closeSidebar() { document.body.classList.remove('adm-sidebar-open'); }
-function openSidebar() { document.body.classList.add('adm-sidebar-open'); }
+function syncSidebarA11y() {
+  const aside = $id('admSidebar');
+  if (!aside) return;
+  const mobileClosed = matchMedia('(max-width: 900px)').matches && !document.body.classList.contains('adm-sidebar-open');
+  aside.inert = mobileClosed;
+  aside.setAttribute('aria-hidden', String(mobileClosed));
+}
+function closeSidebar() { document.body.classList.remove('adm-sidebar-open'); syncSidebarA11y(); }
+function openSidebar() { document.body.classList.add('adm-sidebar-open'); syncSidebarA11y(); }
 function $id(id) { return document.getElementById(id); }
+
+function ensureDrawerA11y() {
+  const sync = (el) => {
+    const closed = !el.classList.contains('open');
+    el.inert = closed;
+    el.setAttribute('aria-hidden', String(closed));
+  };
+  document.querySelectorAll('.adm-drawer-back').forEach(el => {
+    sync(el);
+    new MutationObserver(() => sync(el)).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+}
 
 function buildTopbar(title) {
   const app = document.querySelector('.adm-main') || document.body;
@@ -111,7 +132,7 @@ function ensureAdminMotion() {
     const link = document.createElement('link');
     link.id = 'adm-motion-css';
     link.rel = 'stylesheet';
-    link.href = 'assets/admin-motion.css?v=3';
+    link.href = 'assets/admin-motion.css?v=4';
     document.head.appendChild(link);
   }
   if (!document.documentElement.dataset.admRipple) {
@@ -142,13 +163,19 @@ function ensureAdminMotion() {
 export async function guard(pageTitle) {
   initTheme();
   ensureAdminMotion();
+  document.body.style.visibility = 'hidden';
   const profile = await adminCurrentProfile();
   if (!profile || profile.role !== 'admin') {
-    location.href = 'login.html' + (profile ? '?err=notadmin' : '');
-    return null;
+    const next = encodeURIComponent(here());
+    const err = profile ? '&err=notadmin' : '';
+    location.replace(`login.html?next=${next}${err}`);
+    // Keep pending while the browser navigates away so callers never throw uncaught errors
+    return new Promise(() => {});
   }
   buildSidebar(profile);
   buildTopbar(pageTitle);
+  ensureDrawerA11y();
+  document.body.style.visibility = '';
   return profile;
 }
 
@@ -204,13 +231,17 @@ export function confirmModal(message, confirmLabel = 'Delete') {
   });
 }
 
-/** CSV export helper — array of objects → downloadable file. */
+/** CSV export helper — array of objects → downloadable file (CWE-1236 formula-injection safe). */
 export function exportCsv(filename, rows) {
-  if (!rows.length) { toast('Export karne ke liye kuch nahi hai', 'err'); return; }
+  if (!rows.length) { toast('Nothing to export', 'err'); return; }
   const cols = Object.keys(rows[0]);
-  const esc2 = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc2 = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
   const csv = [cols.join(','), ...rows.map(r => cols.map(c => esc2(r[c])).join(','))].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;

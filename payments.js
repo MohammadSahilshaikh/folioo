@@ -1,5 +1,5 @@
 // payments.js — Admin Razorpay payment verification dashboard.
-import { guard, $, esc, toast, fmtDateTime, confirmModal } from './shell.js?v=5';
+import { guard, $, esc, toast, fmtDateTime, confirmModal } from './shell.js?v=6';
 import { money } from './config.js';
 import { openPaymentReceipt } from './receipt.js';
 import { adminListPayments, adminSetPaymentStatus, adminGetLeadsByTrackingIds, getLeadServiceType } from './supabase-client.js';

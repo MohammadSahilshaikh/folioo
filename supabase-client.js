@@ -1,5 +1,5 @@
-// supabase-client.js — ek hi shared client, plus chhote helpers.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// supabase-client.js — shared client (self-hosted ESM, zero third-party CDN waterfall).
+import { createClient } from './assets/vendor/supabase.esm.js';
 import { CONFIG } from './config.js';
 
 export const sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
@@ -23,13 +23,23 @@ export function cacheSet(key, value) {
   try { localStorage.setItem('pf:' + key, JSON.stringify({ t: Date.now(), v: value })); } catch {}
 }
 
-/* ---------- Safe query wrapper ----------
-   Har call try/catch me. Fail hone par [] ya null return, page kabhi crash nahi hota. */
+/* ---------- Safe query wrappers ---------- */
 export async function safe(promise, fallback = null) {
   try {
     const { data, error } = await promise;
     if (error) { console.warn('[supabase]', error.message); return fallback; }
     return data ?? fallback;
+  } catch (e) {
+    console.warn('[supabase] network', e);
+    return fallback;
+  }
+}
+
+export async function safeCount(promise, fallback = 0) {
+  try {
+    const { count, error } = await promise;
+    if (error) { console.warn('[supabase]', error.message); return fallback; }
+    return count ?? fallback;
   } catch (e) {
     console.warn('[supabase] network', e);
     return fallback;
@@ -210,19 +220,19 @@ function safeFilterVal(v = '') {
   return String(v).replace(/[,()*]/g, '').trim();
 }
 
-/* ---------- Simple duplicate-guard: same email/whatsapp in last 24h ---------- */
+/* ---------- Secure duplicate-guard RPC (no anonymous SELECT on leads!) ---------- */
 export async function hasRecentLead(email, whatsapp) {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const safeEmail = safeFilterVal(email);
-  const safeWa = safeFilterVal(whatsapp);
-  const clauses = [];
-  if (safeEmail) clauses.push(`email.eq.${safeEmail}`);
-  if (safeWa) clauses.push(`whatsapp.eq.${safeWa}`);
-  if (!clauses.length) return false;
-  const rows = await safe(
-    sb.from('leads').select('id').gte('created_at', since).or(clauses.join(',')), []
-  );
-  return rows.length > 0;
+  try {
+    const { data, error } = await sb.rpc('has_recent_lead', {
+      p_email: String(email || '').trim() || null,
+      p_whatsapp: String(whatsapp || '').replace(/\D/g, '').slice(-10) || null,
+    });
+    if (error) { console.warn('[supabase] has_recent_lead', error.message); return false; }
+    return Boolean(data);
+  } catch (e) {
+    console.warn('[supabase] network', e);
+    return false;
+  }
 }
 
 /* ---------- Public order tracking (safe RPC, limited columns) ---------- */
@@ -263,22 +273,22 @@ export async function adminCurrentProfile() {
 
 /* ---------- Dashboard stats ---------- */
 export async function adminDashboardStats() {
-  const [leadsAll, leadsWeek, pendingReviews, live] = await Promise.all([
-    safe(sb.from('leads').select('id,total_amount,advance_amount,final_amount,advance_paid,final_paid,status', { count: 'exact' }), []),
-    safe(sb.from('leads').select('id', { count: 'exact', head: true })
-      .gte('created_at', new Date(Date.now() - 7 * 864e5).toISOString()), null),
-    safe(sb.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending'), null),
-    safe(sb.from('leads').select('id', { count: 'exact', head: true }).eq('status', 'live'), null),
+  const [leadsAll, weekLeads, pendingReviews, liveSites] = await Promise.all([
+    safe(sb.from('leads').select('id,total_amount,advance_amount,final_amount,advance_paid,final_paid,status'), []),
+    safeCount(sb.from('leads').select('id', { count: 'exact', head: true })
+      .gte('created_at', new Date(Date.now() - 7 * 864e5).toISOString()), 0),
+    safeCount(sb.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending'), 0),
+    safeCount(sb.from('leads').select('id', { count: 'exact', head: true }).eq('status', 'live'), 0),
   ]);
   const collected = leadsAll.reduce((s, l) =>
-    s + (l.advance_paid ? l.advance_amount || 0 : 0) + (l.final_paid ? l.final_amount || 0 : 0), 0);
+    s + (l.advance_paid ? Number(l.advance_amount || 0) : 0) + (l.final_paid ? Number(l.final_amount || 0) : 0), 0);
   const pending = leadsAll.reduce((s, l) =>
-    s + (l.advance_paid ? 0 : l.advance_amount || 0) + (l.final_paid ? 0 : l.final_amount || 0), 0);
+    s + (l.advance_paid ? 0 : Number(l.advance_amount || 0)) + (l.final_paid ? 0 : Number(l.final_amount || 0)), 0);
   return {
     totalLeads: leadsAll.length,
-    weekLeads: leadsWeek ?? 0,
-    pendingReviews: pendingReviews ?? 0,
-    liveSites: live ?? 0,
+    weekLeads,
+    pendingReviews,
+    liveSites,
     collected, pending,
   };
 }
@@ -291,12 +301,16 @@ export async function adminRecentMessages(limit = 5) {
 }
 
 /* ---------- Leads (admin CRUD) ---------- */
-export async function adminListLeads({ search = '', status = 'all', service = 'all', offset = 0, limit = 20 } = {}) {
+const LEAD_LIST_COLS = 'id,tracking_id,full_name,email,whatsapp,service_type,plan_snapshot,total_amount,advance_amount,final_amount,advance_paid,final_paid,status,created_at';
+const LEAD_LIST_COLS_LEGACY = 'id,tracking_id,full_name,email,whatsapp,plan_snapshot,total_amount,advance_amount,final_amount,advance_paid,final_paid,status,created_at';
+
+export async function adminListLeads({ search = '', status = 'all', service = 'all', offset = 0, limit = 20, slim = false } = {}) {
   try {
-    const buildQuery = (withServiceFilter) => {
-      let q = sb.from('leads').select('*', { count: 'exact' }).order('created_at', { ascending: false });
+    const buildQuery = (withServiceCol) => {
+      const cols = slim ? (withServiceCol ? LEAD_LIST_COLS : LEAD_LIST_COLS_LEGACY) : '*';
+      let q = sb.from('leads').select(cols, { count: 'exact' }).order('created_at', { ascending: false });
       if (status !== 'all') q = q.eq('status', status);
-      if (withServiceFilter && service !== 'all') q = q.eq('service_type', service);
+      if (withServiceCol && service !== 'all') q = q.eq('service_type', service);
       if (search.trim()) {
         const s = safeFilterVal(search);
         if (s) q = q.or(`full_name.ilike.%${s}%,email.ilike.%${s}%,whatsapp.ilike.%${s}%,tracking_id.ilike.%${s}%`);
@@ -305,15 +319,22 @@ export async function adminListLeads({ search = '', status = 'all', service = 'a
     };
 
     let res = await buildQuery(true).range(offset, offset + limit - 1);
-    if (res.error && service !== 'all' && isMissingColErr(res.error)) {
-      const fallback = await buildQuery(false).range(0, 999);
-      if (fallback.error) { console.warn('[supabase]', fallback.error.message); return { items: [], total: 0 }; }
-      const filtered = (fallback.data || []).filter(l => getLeadServiceType(l) === service);
-      return { items: filtered.slice(offset, offset + limit), total: filtered.length };
+    if (res.error && isMissingColErr(res.error)) {
+      if (service !== 'all') {
+        const fallback = await buildQuery(false).range(0, 999);
+        if (fallback.error) { console.warn('[supabase]', fallback.error.message); return { items: [], total: 0 }; }
+        const filtered = (fallback.data || []).filter(l => getLeadServiceType(l) === service);
+        return { items: filtered.slice(offset, offset + limit), total: filtered.length };
+      }
+      res = await buildQuery(false).range(offset, offset + limit - 1);
     }
     if (res.error) { console.warn('[supabase]', res.error.message); return { items: [], total: 0 }; }
     return { items: res.data || [], total: res.count || 0 };
   } catch (e) { console.warn(e); return { items: [], total: 0 }; }
+}
+
+export async function adminGetLeadById(id) {
+  return await safe(sb.from('leads').select('*').eq('id', id).single(), null);
 }
 
 export async function adminGetLeadsByTrackingIds(trackingIds = []) {
@@ -527,10 +548,13 @@ export async function adminSetPaymentStatus(payment, newStatus) {
   return updated;
 }
 
-/* ---------- Tracking ID ---------- */
+/* ---------- Tracking ID (CSPRNG) ---------- */
 export function makeTrackingId() {
   const y = new Date().getFullYear();
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-  const t = Date.now().toString(36).slice(-3).toUpperCase();
-  return `PF-${y}-${rand}${t}`;
+  const alphabet = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let code = '';
+  for (let i = 0; i < bytes.length; i++) code += alphabet[bytes[i] % alphabet.length];
+  return `PF-${y}-${code}`;
 }

@@ -1,10 +1,9 @@
 // dashboard.js — stats + recent leads + recent messages.
-import { guard, esc, fmtDate } from './shell.js?v=5';
+import { guard, esc, fmtDate } from './shell.js?v=6';
 import { money } from './config.js';
 import { adminDashboardStats, adminRecentLeads, adminRecentMessages, getLeadServiceType } from './supabase-client.js';
 
 const profile = await guard('Dashboard');
-if (!profile) throw new Error('not authorized'); // guard already redirected
 
 const STATS_META = [
   ['totalLeads', 'Total leads', 'inbox'],

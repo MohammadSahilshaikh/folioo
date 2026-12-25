@@ -1,17 +1,33 @@
 // leads.js — search/filter/paginate leads, detail drawer with full edit control.
-import { guard, $, $$, esc, toast, fmtDate, fmtDateTime, confirmModal, exportCsv } from './shell.js?v=5';
-import { CONFIG, money, waLink } from './config.js';
+import { guard, $, $$, esc, toast, fmtDate, fmtDateTime, confirmModal, exportCsv } from './shell.js?v=6';
+import { money } from './config.js';
 import {
-    adminListLeads, adminUpdateLead, adminDeleteLead, adminAddLeadNote, getSignedUrl, getLeadServiceType, sb
+    adminListLeads, adminGetLeadById, adminUpdateLead, adminDeleteLead, adminAddLeadNote, getSignedUrl, getLeadServiceType, sb
   } from './supabase-client.js';
 
 const profile = await guard('Leads');
-if (!profile) throw new Error('not authorized');
+
+function leadWaLink(phone, msg) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length === 10) digits = '91' + digits;
+  if (!digits) return '';
+  return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+}
+
+function isSafeHttpUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 function debounce_(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
 const STATUS_LABEL = {
     new: 'Order received', 
+    contacted: 'Contacted',
     in_progress: 'Designing', 
     demo_sent: 'Demo ready (Request 50% Advance)',
     advance_paid: '50% Advance Paid', 
@@ -38,7 +54,7 @@ const pageInfo = $('#pageInfo');
 
 async function load() {
   body.innerHTML = `<tr><td colspan="8" class="adm-empty">Loading…</td></tr>`;
-  const { items, total: t } = await adminListLeads({ search, status, service, offset, limit: PAGE_SIZE });
+  const { items, total: t } = await adminListLeads({ search, status, service, offset, limit: PAGE_SIZE, slim: true });
   currentPageItems = items;
   total = t;
 
@@ -81,8 +97,8 @@ $('#prevPage').addEventListener('click', () => { offset = Math.max(0, offset - P
 $('#nextPage').addEventListener('click', () => { offset += PAGE_SIZE; load(); });
 
 $('#exportBtn').addEventListener('click', async () => {
-  toast('Export taiyar kar rahe hain…', 'info');
-  const { items } = await adminListLeads({ search, status, service, offset: 0, limit: 2000 });
+  toast('Preparing CSV export…', 'info');
+  const { items } = await adminListLeads({ search, status, service, offset: 0, limit: 2000, slim: false });
   const rows = items.map(l => {
     const svc = getLeadServiceType(l);
     return {
@@ -107,12 +123,13 @@ $('#drawerClose').addEventListener('click', closeDrawer);
 drawerBack.addEventListener('click', e => { if (e.target === drawerBack) closeDrawer(); });
 
 async function openDrawer(id) {
-  const lead = currentPageItems.find(l => l.id === id);
-  if (!lead) return;
+  drawerBody.innerHTML = `<p class="adm-muted" style="font-size:.88rem">Loading order details…</p>`;
+  drawerBack.classList.add('open');
+  const lead = await adminGetLeadById(id) || currentPageItems.find(l => l.id === id);
+  if (!lead) { toast('Could not load lead details', 'err'); closeDrawer(); return; }
   activeLead = lead;
   $('#drawerTitle').textContent = lead.full_name;
   renderDrawer(lead);
-  drawerBack.classList.add('open');
 }
 
 function renderDrawer(l) {
@@ -138,7 +155,9 @@ function renderDrawer(l) {
       <div class="adm-detail-line"><b>City</b><span>${esc(l.city || '—')}</span></div>
       <div class="adm-detail-line"><b>Tracking ID</b><span><code>${esc(l.tracking_id)}</code></span></div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <a class="adm-btn adm-btn-sm" href="${waLink('Hi ' + l.full_name + '! I wanted to discuss your order (' + l.tracking_id + ').')}" target="_blank" rel="noopener">WhatsApp</a>
+        ${leadWaLink(l.whatsapp, 'Hi ' + l.full_name + '! I wanted to discuss your order (' + l.tracking_id + ').')
+          ? `<a class="adm-btn adm-btn-sm" href="${esc(leadWaLink(l.whatsapp, 'Hi ' + l.full_name + '! I wanted to discuss your order (' + l.tracking_id + ').'))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+          : ''}
         <a class="adm-btn adm-btn-sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent('Your order ' + l.tracking_id)}">Email</a>
       </div>
     </div>
@@ -157,7 +176,7 @@ function renderDrawer(l) {
     <div class="adm-detail-block">
       <h3>Files</h3>
       <div class="adm-detail-line"><b>Resume</b>
-        <span>${l.resume_url ? `<span class="file-link" id="resumeLink">Get link</span>` : (l.needs_content ? 'Content likhwana hai' : '—')}</span></div>
+        <span>${l.resume_url ? `<span class="file-link" id="resumeLink">Get link</span>` : (l.needs_content ? 'Content writing requested' : '—')}</span></div>
       <div class="adm-detail-line"><b>Photo</b>
         <span>${l.avatar_url ? `<span class="file-link" id="avatarLink">Get link</span>` : '—'}</span></div>
     </div>
@@ -170,7 +189,7 @@ function renderDrawer(l) {
           ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}
         </select>
         <small style="display:block;margin-top:5px;color:var(--muted);font-size:.74rem">
-          QR show karne ke liye: Advance = <b>Demo ready</b> + Advance unticked · Final = <b>Approved</b> + Final unticked.
+          To show UPI QR: Advance = <b>Demo ready</b> + Advance unticked · Final = <b>Approved</b> + Final unticked.
         </small>
       </div>
       <div class="adm-field">
@@ -191,18 +210,18 @@ function renderDrawer(l) {
       <h3>Internal notes</h3>
       <div id="notesList">${notesHtml}</div>
       <div class="adm-field" style="margin-top:12px">
-        <textarea id="noteInput" placeholder="Naya note likhein…" style="min-height:60px"></textarea>
+        <textarea id="noteInput" placeholder="Write an internal note…" style="min-height:60px"></textarea>
       </div>
       <button class="adm-btn adm-btn-sm" id="addNoteBtn" type="button">Add note</button>
     </div>`;
 
   $('#resumeLink')?.addEventListener('click', async () => {
-    const url = await getSignedUrl(CONFIG.BUCKETS.resumes, l.resume_url);
-    if (url) window.open(url, '_blank'); else toast('Link not generated', 'err');
+    const url = await getSignedUrl('resumes', l.resume_url);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer'); else toast('Could not generate link', 'err');
   });
   $('#avatarLink')?.addEventListener('click', async () => {
-    const url = await getSignedUrl(CONFIG.BUCKETS.avatars, l.avatar_url);
-    if (url) window.open(url, '_blank'); else toast('Link not generated', 'err');
+    const url = await getSignedUrl('avatars', l.avatar_url);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer'); else toast('Could not generate link', 'err');
   });
 
   $('#addNoteBtn').addEventListener('click', async () => {
@@ -226,6 +245,11 @@ $('#saveLeadBtn').addEventListener('click', async () => {
 
   const newStatus = $('#statusSel').value;
   const demoUrl = $('#demoUrlInput').value.trim() || null;
+  if (demoUrl && !isSafeHttpUrl(demoUrl)) {
+    btn.disabled = false; btn.textContent = 'Save changes';
+    toast('Demo URL must start with https:// or http://', 'err');
+    return;
+  }
   let advPaid = $('#advancePaid').checked;
   let finPaid = $('#finalPaid').checked;
 
@@ -255,7 +279,7 @@ $('#saveLeadBtn').addEventListener('click', async () => {
   Object.assign(activeLead, updated);
   const idx = currentPageItems.findIndex(x => x.id === activeLead.id);
   if (idx > -1) currentPageItems[idx] = updated;
-  toast('Changes save ho gaye', 'ok');
+  toast('Changes saved', 'ok');
   load();
   renderDrawer(activeLead);
 });

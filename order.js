@@ -297,8 +297,15 @@ function wireDrop(dropEl, inputEl, onFile) {
   inputEl.addEventListener('change', () => { if (inputEl.files[0]) onFile(inputEl.files[0]); });
 }
 
+const ALLOWED_RESUME_MIME = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
 wireDrop($('#resumeDrop'), $('#resumeInput'), (file) => {
-  if (!/\.(pdf|docx?|PDF|DOCX?|DOC)$/.test(file.name)) { toast('Only PDF or Word files are allowed', 'err'); return; }
+  const extOk = /\.(pdf|docx?)$/i.test(file.name);
+  const mimeOk = !file.type || ALLOWED_RESUME_MIME.includes(file.type);
+  if (!extOk || !mimeOk) { toast('Only PDF, DOC, or DOCX files are allowed', 'err'); return; }
   if (file.size > MAX_RESUME) { toast(`File is larger than ${CONFIG.MAX_RESUME_MB}MB`, 'err'); return; }
   resumeFile = file;
   renderResumeChip();
@@ -553,7 +560,8 @@ form.addEventListener('submit', async (e) => {
 
   try {
     if (resumeFile) {
-      const path = `${trackingId}/${Date.now()}-${resumeFile.name}`.replace(/\s+/g, '_');
+      const safeName = resumeFile.name.replace(/\.\.+/g, '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'resume.pdf';
+      const path = `${trackingId}/${Date.now()}-${safeName}`;
       const res = await uploadFile(CONFIG.BUCKETS.resumes, path, resumeFile);
       if (res.ok) resumeUrl = res.path;
     }

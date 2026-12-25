@@ -179,6 +179,108 @@ create trigger leads_normalize_service
 before insert or update on public.leads
 for each row execute function public.normalize_lead_service();
 
+-- Server-side security guard: lock initial status, payment flags & authoritative totals
+create or replace function public.enforce_new_lead_defaults()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v_plan         public.plans%rowtype;
+  v_plan_slug    text := lower(trim(coalesce(NEW.plan_snapshot->>'slug', '')));
+  v_addon_total  numeric(10, 2) := 0;
+  v_total_paise  integer;
+  v_first_paise  integer;
+  v_second_paise integer;
+  v_addon_ids    uuid[];
+begin
+  if not public.is_admin() then
+    NEW.status          := 'new';
+    NEW.advance_paid    := false;
+    NEW.final_paid      := false;
+    NEW.advance_paid_at := null;
+    NEW.final_paid_at   := null;
+    NEW.admin_notes     := '[]'::jsonb;
+    NEW.demo_url        := null;
+
+    if NEW.plan_id is not null then
+      select * into v_plan from public.plans where id = NEW.plan_id and is_active = true limit 1;
+    end if;
+    if not found and v_plan_slug <> '' then
+      select * into v_plan from public.plans where slug = v_plan_slug and is_active = true limit 1;
+    end if;
+
+    if not found then
+      raise exception 'Invalid or inactive plan selected.';
+    end if;
+
+    NEW.plan_id      := v_plan.id;
+    NEW.service_type := v_plan.service_type;
+    NEW.plan_snapshot := jsonb_build_object(
+      'id', v_plan.id,
+      'slug', v_plan.slug,
+      'name', v_plan.name,
+      'service_type', v_plan.service_type,
+      'price', v_plan.price,
+      'delivery_days', v_plan.delivery_days,
+      'delivery_label', v_plan.delivery_label,
+      'pages', v_plan.pages,
+      'pages_label', v_plan.pages_label,
+      'badge', v_plan.badge
+    );
+
+    if NEW.service_type = 'resume' then
+      NEW.addons := '[]'::jsonb;
+    elsif jsonb_typeof(NEW.addons) = 'array' and jsonb_array_length(NEW.addons) > 0 then
+      select array_agg((elem->>'id')::uuid)
+      into v_addon_ids
+      from jsonb_array_elements(NEW.addons) as elem
+      where coalesce(elem->>'id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+
+      if v_addon_ids is not null then
+        select coalesce(sum(a.price), 0),
+               coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'price', a.price) order by a.sort_order), '[]'::jsonb)
+        into v_addon_total, NEW.addons
+        from public.addons a
+        where a.id = any(v_addon_ids) and a.is_active = true;
+      else
+        NEW.addons := '[]'::jsonb;
+      end if;
+    else
+      NEW.addons := '[]'::jsonb;
+    end if;
+
+    v_total_paise  := round((coalesce(v_plan.price, 0) + coalesce(v_addon_total, 0)) * 100);
+    v_first_paise  := floor(v_total_paise / 2.0);
+    v_second_paise := v_total_paise - v_first_paise;
+    NEW.total_amount   := v_total_paise / 100.0;
+    NEW.advance_amount := v_first_paise / 100.0;
+    NEW.final_amount   := v_second_paise / 100.0;
+  end if;
+
+  return NEW;
+end;
+$$;
+
+drop trigger if exists trg_enforce_new_lead_defaults on public.leads;
+create trigger trg_enforce_new_lead_defaults
+before insert on public.leads
+for each row execute function public.enforce_new_lead_defaults();
+
+-- Safe 24h duplicate lead check (replaces anonymous SELECT on leads)
+create or replace function public.has_recent_lead(p_email text, p_whatsapp text)
+returns boolean
+language sql security definer set search_path = public as $$
+  select exists (
+    select 1 from public.leads
+    where created_at >= now() - interval '24 hours'
+      and (
+        (coalesce(trim(p_email), '') <> '' and lower(email) = lower(trim(p_email)))
+        or (coalesce(regexp_replace(p_whatsapp, '\D', '', 'g'), '') <> ''
+            and right(regexp_replace(whatsapp, '\D', '', 'g'), 10) = right(regexp_replace(p_whatsapp, '\D', '', 'g'), 10))
+      )
+  );
+$$;
+revoke all on function public.has_recent_lead(text, text) from public;
+grant execute on function public.has_recent_lead(text, text) to anon, authenticated;
+
 -- ============================================================================
 -- 3.5. PAYMENTS (Razorpay server-verified payment ledger — anti-fake/anti-replay)
 --      ONLY server-side Edge Function (service_role) or admin (is_admin()) can write.
@@ -494,10 +596,12 @@ alter table public.site_content  enable row level security;
 alter table public.settings      enable row level security;
 alter table public.activity_logs enable row level security;
 
--- profiles: apna record khud padh sake
+-- profiles: apna record khud padh sake (role self-update STRICTLY blocked)
 drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles
   for select using (auth.uid() = id);
+revoke update (role) on public.profiles from anon, authenticated;
+revoke insert, update, delete on public.profiles from anon, authenticated;
 
 -- plans / addons: public read (active only), admin write
 drop policy if exists "plans read" on public.plans;
@@ -534,7 +638,9 @@ drop policy if exists "payments admin" on public.payments;
 create policy "payments admin" on public.payments
   for all using (public.is_admin()) with check (public.is_admin());
 
--- leads: anyone insert (forced safe initial state), sirf admin read/update/delete
+-- leads: anyone insert (forced safe initial state), zero anon SELECT/UPDATE/DELETE
+drop policy if exists "anon_select_leads" on public.leads;
+revoke select, update, delete on public.leads from anon;
 drop policy if exists "leads insert" on public.leads;
 create policy "leads insert" on public.leads
   for insert with check (

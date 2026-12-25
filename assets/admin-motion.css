@@ -395,3 +395,60 @@ body.adm-login-page .btn-primary:active {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------------- WCAG AA Light-Mode Contrast Fixes (>= 4.5:1) ---------------- */
+html[data-theme="light"] .adm-nav-item.is-active {
+  background: #e7f0df !important;
+  color: #3f6212 !important;
+}
+html[data-theme="light"] .badge-new,
+html[data-theme="light"] .badge-website {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+}
+html[data-theme="light"] .badge-contacted {
+  background: #e0e7ff !important;
+  color: #3730a3 !important;
+}
+html[data-theme="light"] .badge-in_progress,
+html[data-theme="light"] .badge-pending {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+html[data-theme="light"] .badge-demo_sent,
+html[data-theme="light"] .badge-resume {
+  background: #ede9fe !important;
+  color: #5b21b6 !important;
+}
+html[data-theme="light"] .badge-advance_paid {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+}
+html[data-theme="light"] .badge-revisions {
+  background: #fce7f3 !important;
+  color: #9d174d !important;
+}
+html[data-theme="light"] .badge-approved {
+  background: #cffafe !important;
+  color: #155e75 !important;
+}
+html[data-theme="light"] .badge-final_paid,
+html[data-theme="light"] .badge-live,
+html[data-theme="light"] .badge-approved2,
+html[data-theme="light"] .badge-verified,
+html[data-theme="light"] .badge-yes {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+}
+html[data-theme="light"] .badge-cancelled,
+html[data-theme="light"] .badge-rejected {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+html[data-theme="light"] .badge-no {
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+}
+body.adm-login-page .btn-primary {
+  color: #0A0A0F !important;
+}

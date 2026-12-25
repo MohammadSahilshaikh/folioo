@@ -1,5 +1,5 @@
 // plans.js (admin) — CRUD for plans and add-ons.
-import { guard, $, $$, esc, toast, confirmModal } from './shell.js?v=5';
+import { guard, $, $$, esc, toast, confirmModal } from './shell.js?v=6';
 import { money } from './config.js';
 import {
   adminListPlans, adminUpsertPlan, adminDeletePlan,

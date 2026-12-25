@@ -6,17 +6,6 @@ export const CONFIG = {
   SUPABASE_URL: 'https://ywuonhlgdhkwbygkpoza.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_GNfarciMzhkuaSFcTf5wtA_JoRtxsbA',
 
-  // ---- EmailJS ----
-  EMAILJS_PUBLIC_KEY: 'GIbeIviQo1ehc1gxX',
-  EMAILJS_SERVICE_ID: 'service_4jkbsfo',
-  EMAILJS_TEMPLATES: {
-    orderToAdmin: 'template_ihpt477',
-    orderToClient: 'template_ihpt477',
-    contactToAdmin: 'template_ihpt477',
-    demoReady: 'template_ihpt477',
-    reviewToAdmin: 'template_ihpt477',
-  },
-
   // ---- Business ----
   BRAND: 'PixelForge',
   WHATSAPP: '919263602455',          // country code ke saath, + ya space nahi

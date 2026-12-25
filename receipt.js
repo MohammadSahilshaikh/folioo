@@ -129,8 +129,8 @@ export function openPaymentReceipt({
     </div>
   </div>
   <div class="actions">
-    <button class="btn-close" onclick="window.close()">Close</button>
-    <button class="btn-print" onclick="window.print()">Download / Print PDF</button>
+    <button class="btn-close" id="rcpCloseBtn" type="button">Close</button>
+    <button class="btn-print" id="rcpPrintBtn" type="button">Download / Print PDF</button>
   </div>
 </body>
 </html>`;
@@ -138,5 +138,7 @@ export function openPaymentReceipt({
   win.document.open();
   win.document.write(html);
   win.document.close();
+  win.document.getElementById('rcpCloseBtn')?.addEventListener('click', () => win.close());
+  win.document.getElementById('rcpPrintBtn')?.addEventListener('click', () => win.print());
   return true;
 }
